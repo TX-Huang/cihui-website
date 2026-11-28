@@ -35,6 +35,12 @@ function cell(value) {
   return /^[=+\-@]/.test(text) ? "'" + text : text;
 }
 
+// 生日這種字，試算表會自己改成日期（060/01/01 → 1960/01/01）：前面加 ' 一定存成文字（規格 test/household.test.mjs 第 8 點）
+function asText(value) {
+  const text = String(value == null ? "" : value).slice(0, 500);
+  return text ? "'" + text : "";
+}
+
 function answer(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -286,7 +292,7 @@ function importHouseholds(data) {
       let jigaiSum = 0;
       let order = 0;
       for (const person of people) {
-        const base = [id, 0, cell(String(person.name || "").slice(0, 40)), cell(String(person.birth || "").slice(0, 40)), cell(String(person.hour || "").slice(0, 20)), cell(String(person.zodiac || "").slice(0, 10)), cell(String(person.address || "").slice(0, 120))];
+        const base = [id, 0, cell(String(person.name || "").slice(0, 40)), asText(String(person.birth || "").slice(0, 40)), cell(String(person.hour || "").slice(0, 20)), cell(String(person.zodiac || "").slice(0, 10)), cell(String(person.address || "").slice(0, 120))];
         for (const l of (Array.isArray(person.lamps) ? person.lamps : []).slice(0, 60)) {
           if (!SIZE_NAMES[l.size]) return answer({ ok: false, error: "size" });
           const amount = p[l.size];

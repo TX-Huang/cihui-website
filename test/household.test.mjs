@@ -14,8 +14,17 @@
 // 4. 錢：光明燈照大小；祭改沒設價錢 = 另計（不算進去）。信用卡金額 = 應付 × 1.028 四捨五入。試算表那邊重算，不信網頁送的。
 // 5. 連結 household.html#h=編號（隨機 20 字）；信眾頁：待確認 →「資料正確，我同意」→ 已確認：轉帳（點帳號複製、填末五碼）
 //    / 信用卡（寫著加 2.8%，綠界還沒接：即將開放）→ 已回報付款 → 樞理按「已收到款項」→ 已付款。
+// 8. 2026-11-29 跑流程發現：試算表會把像日期的字自己改成日期（Excel 寫 060/01/01，信眾頁變成 1960/01/01）。
+//    實際的生日寫成「56.01.05」（民國）。生日一定照原樣存成文字，不讓試算表改。
+// 7. 2026-11-29 使用者：「分頁關掉以前都記得」「不然按『看』看完之後回上一頁都要重新打密碼」：
+//    - 樞理登入成功後，同一個分頁重新整理、按「看」再回上一頁：不用再打密碼，自動登入。
+//    - 關掉分頁再打開：要重新打密碼（存在 sessionStorage，不存 localStorage）。
+//    - 記住的密碼不對了（樞理在試算表改了密碼）：忘掉，回到登入，說「請重新輸入密碼」。
+//    - 有「登出」：忘掉密碼、收起工具。瀏覽器不給存（私密瀏覽）：照舊每次登入，不出錯。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { rememberPassword, recallPassword, forgetPassword } from "../js/admin-session.js";
 import {
   findHeader,
   readRows,
@@ -179,4 +188,42 @@ test("5. 末五碼、連結", () => {
   assert.equal(url, "https://x.github.io/site/household.html#h=abcDEF1234567890");
   assert.equal(readHouseholdHash(new URL(url).hash), "abcDEF1234567890");
   assert.equal(readHouseholdHash("#h=bad"), null);
+});
+
+const fakeStorage = () => {
+  const box = new Map();
+  return { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+};
+const broken = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); }, removeItem() { throw new Error("blocked"); } };
+
+test("7. 樞理的密碼記到分頁關掉：記得、忘掉、不給存也不出錯", () => {
+  const s = fakeStorage();
+  assert.equal(recallPassword(s), "");
+  rememberPassword(s, "abc 123");
+  assert.equal(recallPassword(s), "abc 123");
+  forgetPassword(s);
+  assert.equal(recallPassword(s), "");
+  for (const bad of [broken, null, undefined]) {
+    assert.doesNotThrow(() => rememberPassword(bad, "x"));
+    assert.equal(recallPassword(bad), "");
+    assert.doesNotThrow(() => forgetPassword(bad));
+  }
+});
+
+test("7. 管理頁：用 sessionStorage、一打開就試記住的密碼、密碼不對就忘掉、有登出", () => {
+  const view = readFileSync(new URL("../js/admin-session.js", import.meta.url), "utf8") + readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
+  assert.match(view, /sessionStorage/);
+  assert.doesNotMatch(view, /localStorage/, "關掉分頁就要忘記");
+  assert.match(view, /recallPassword\(/, "一打開就試記住的密碼");
+  assert.match(view, /rememberPassword\(/);
+  assert.match(view, /forgetPassword\(/);
+  assert.match(view, /請重新輸入密碼/);
+  assert.match(html, /id="adminLogout"/);
+});
+
+test("8. 生日照原樣存成文字（試算表不會改成西元日期）", () => {
+  const gs = readFileSync(new URL("../tools/lamp-sheet.gs", import.meta.url), "utf8");
+  assert.match(gs, /function asText\(/);
+  assert.match(gs, /asText\(String\(person\.birth/);
 });

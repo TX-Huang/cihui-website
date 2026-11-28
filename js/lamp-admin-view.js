@@ -1,6 +1,7 @@
 // 樞理的「光明燈各戶管理」（lamp-admin.html）：登入 → 匯入 Excel、檢查分戶 → 建立 → 每戶的連結、對帳。
 // 計算在 js/household.js，讀寫試算表在 js/lamp-store.js（tools/lamp-sheet.gs）。
 import { createStore } from "./lamp-store.js";
+import { sessionStore, rememberPassword, recallPassword, forgetPassword } from "./admin-session.js";
 import {
   readRows,
   guessBreaks,
@@ -22,6 +23,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
+const session = sessionStore();
 const SHEETJS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
 const ERRORS = {
   password: "密碼不對。",
@@ -50,15 +52,21 @@ const el = (tag, props = {}, ...kids) => {
 };
 
 // ── 登入 ──
-async function login() {
+// remembered：這個分頁之前登入過、記住的密碼（重新整理、按「看」回來不用再打）
+async function login(typed = $("adminPassword").value, remembered = false) {
   if (busy) return;
   busy = true;
   $("adminLogin").disabled = true;
   say("loginMsg", "確認密碼中…");
   try {
-    const out = await store.checkPassword($("adminPassword").value);
-    if (!out?.ok) return say("loginMsg", ERRORS[out?.error] ?? "密碼不對。");
-    password = $("adminPassword").value;
+    const out = await store.checkPassword(typed);
+    if (!out?.ok) {
+      if (remembered) forgetPassword(session);
+      return say("loginMsg", remembered ? "請重新輸入密碼。" : ERRORS[out?.error] ?? "密碼不對。");
+    }
+    password = typed;
+    rememberPassword(session, typed);
+    $("adminLogout").hidden = false;
     catalog = await store.loadCatalog().catch(() => catalog);
     $("adminTools").hidden = false;
     say("loginMsg", "已登入。");
@@ -69,6 +77,15 @@ async function login() {
     busy = false;
     $("adminLogin").disabled = false;
   }
+}
+
+function logout() {
+  forgetPassword(session);
+  password = "";
+  $("adminPassword").value = "";
+  $("adminTools").hidden = true;
+  $("adminLogout").hidden = true;
+  say("loginMsg", "已登出。");
 }
 
 // ── 匯入 Excel ──
@@ -286,7 +303,8 @@ function renderList() {
 }
 
 $("lampDemo").hidden = !store.demo;
-$("adminLogin").addEventListener("click", login);
+$("adminLogin").addEventListener("click", () => login());
+$("adminLogout").addEventListener("click", logout);
 $("adminPassword").addEventListener("keydown", (e) => {
   if (e.key === "Enter") login();
 });
@@ -294,3 +312,5 @@ $("excelFile").addEventListener("change", pickFile);
 $("createBtn").addEventListener("click", createHomes);
 $("refreshBtn").addEventListener("click", loadList);
 $("statusFilter").addEventListener("change", renderList);
+const saved = recallPassword(session);
+if (saved) login(saved, true);
