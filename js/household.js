@@ -17,7 +17,6 @@ export const DEFAULT_PRICES = { big: 3600, small: 1200, jigai: 0 }; // jigai 0�
 export const HID_RE = /^H\d{3,}$/; // 戶號：H001、H002…
 export const CARD_FEE_RATE = 0.028; // 信用卡：金流頁面上加 2.8%
 export const SIZE_NAMES = { big: "大燈", small: "小燈" };
-export const STATUS = { pending: "待確認", confirmed: "已確認", reported: "已回報付款", paid: "已付款" };
 export const MAX_HOUSEHOLDS = 500; // 一次匯入最多幾戶
 export const MAX_LINES = 60; // 一戶最多幾列（人×燈）
 
@@ -252,3 +251,89 @@ export function personLines(person, prices = DEFAULT_PRICES) {
   for (const j of person.jigai) lines.push({ label: `祭改・${j}`, amount: jp, separate: !jp });
   return lines;
 }
+
+// 第二次匯入：每一戶是新的、要更新、還是付過款不能改（規格第 9 點）。existing：管理頁讀到的各戶
+// prices：試算表「設定」裡的價錢（預覽跟試算表算的才會一樣）
+export function planImport(households, existing = [], prices = DEFAULT_PRICES) {
+  const byHid = new Map(existing.filter((h) => h.hid).map((h) => [h.hid, h]));
+  const items = households.map((home) => {
+    const old = home.hid ? byHid.get(home.hid) : null;
+    const after = householdTotal(home, prices).total;
+    if (!old) return { home, kind: "new", after };
+    if (!canUpdate(old)) return { home, kind: "locked", old, before: old.total, after };
+    const next = afterUpdate({ paid: 0, lastReceived: 0, voided: false, version: 1, ...old }, after);
+    return { home, kind: "update", old, next, before: old.total, after, reconfirm: old.status === STATUS.confirmed };
+  });
+  const count = (kind) => items.filter((x) => x.kind === kind).length;
+  return { items, made: count("new"), updated: count("update"), locked: count("locked"), send: items.filter((x) => x.kind !== "locked").map((x) => x.home) };
+}
+
+// <shared-rules> 規格 test/household.test.mjs 第 10 點。js/household.js 和 tools/lamp-sheet.gs 各有一份，要一字不差（測試會比對）
+const STATUS = { pending: "待確認", confirmed: "已確認", reported: "已回報付款", paid: "已付款", refund: "待退款", voided: "已作廢" };
+// home：{ total 應付, paid 已收, lastReceived 最後一筆收款（改回未收只扣這筆）, voided 作廢了沒, version 資料版本, status, last5 }
+// 狀態照錢算：作廢的看還有沒有錢要退；沒作廢的，多收要退、剛好收齊是已付款、還欠錢就照流程（待確認→已確認→已回報付款）
+function settle(home, flow) {
+  if (home.voided) return home.paid > 0 ? STATUS.refund : STATUS.voided;
+  const due = home.total - home.paid;
+  if (due < 0) return STATUS.refund;
+  if (due === 0 && home.paid > 0) return STATUS.paid;
+  return flow;
+}
+function amountDue(home) {
+  return home.voided ? 0 : Math.max(home.total - home.paid, 0);
+}
+function refundDue(home) {
+  return home.voided ? home.paid : Math.max(home.paid - home.total, 0);
+}
+function withStatus(next, flow) {
+  return Object.assign({}, next, { status: settle(next, flow) });
+}
+// 信眾回報轉帳、樞理還沒對帳：錢在路上，不能改、不能作廢
+function canUpdate(home) {
+  return home.status !== STATUS.reported;
+}
+function canVoidInBatch(home) {
+  return !home.voided && home.paid === 0 && home.status !== STATUS.reported;
+}
+// 資料換新：版本 +1（信眾手上的舊畫面按同意會被擋）；還欠錢就要再按一次同意，上一次的末五碼清掉
+function afterUpdate(home, total) {
+  const next = withStatus(Object.assign({}, home, { total: total, voided: false, version: (home.version || 0) + 1 }), STATUS.pending);
+  return next.status === STATUS.pending ? Object.assign(next, { last5: "", method: "" }) : next;
+}
+function afterVoid(home) {
+  if (home.voided || home.status === STATUS.reported) return null;
+  return withStatus(Object.assign({}, home, { voided: true }), home.status);
+}
+function afterUnvoid(home) {
+  if (!home.voided) return null;
+  return withStatus(Object.assign({}, home, { voided: false }), STATUS.pending);
+}
+// seen：樞理畫面上寫的金額。跟現在欠的不一樣（別人剛改過）就不收，請他重新整理
+function afterReceive(home, seen) {
+  const due = amountDue(home);
+  if (due === 0 || seen !== due) return null;
+  return withStatus(Object.assign({}, home, { paid: home.paid + due, lastReceived: due }), home.status);
+}
+// 改回未收：只扣掉最後一筆收款，已收不會變多；退過款就不能改回（lastReceived 已經清掉）
+function afterUnreceive(home) {
+  if (home.status !== STATUS.paid || !(home.lastReceived > 0)) return null;
+  const next = Object.assign({}, home, { paid: Math.max(home.paid - home.lastReceived, 0), lastReceived: 0 });
+  return withStatus(next, home.last5 ? STATUS.reported : STATUS.pending);
+}
+function afterRefund(home, seen) {
+  const back = refundDue(home);
+  if (home.status !== STATUS.refund || seen !== back) return null;
+  return withStatus(Object.assign({}, home, { paid: home.paid - back, lastReceived: 0 }), STATUS.pending);
+}
+function afterConfirm(home) {
+  if (home.voided) return null;
+  return home.status === STATUS.pending ? Object.assign({}, home, { status: STATUS.confirmed }) : home;
+}
+// 還沒同意、不用付錢（應付 0）、作廢的不能回報；已付款、待退款的不動
+function afterReport(home, last5) {
+  if (home.voided || home.status === STATUS.pending || amountDue(home) === 0) return null;
+  if (home.status !== STATUS.confirmed && home.status !== STATUS.reported) return home;
+  return Object.assign({}, home, { status: STATUS.reported, method: "轉帳", last5: last5 });
+}
+// </shared-rules>
+export { STATUS, settle, amountDue, refundDue, canUpdate, canVoidInBatch, afterUpdate, afterVoid, afterUnvoid, afterReceive, afterUnreceive, afterRefund, afterConfirm, afterReport };

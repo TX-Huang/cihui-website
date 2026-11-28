@@ -637,6 +637,15 @@ p {
   background: rgba(80, 120, 80, 0.18);
   color: #35603a;
 }
+.hh-status-refund {
+  background: rgba(154, 51, 36, 0.24);
+  color: var(--seal);
+}
+.hh-status-voided {
+  background: rgba(47, 42, 37, 0.04);
+  opacity: 0.6;
+  text-decoration: line-through;
+}
 
 /* ── 重點一：供奉神明。主祀一張大卡、陪祀一排小卡，各配首頁的圖 ── */
 .cards {

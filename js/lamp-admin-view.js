@@ -14,6 +14,11 @@ import {
   amountMismatch,
   money,
   householdLink,
+  planImport,
+  amountDue,
+  refundDue,
+  canVoidInBatch,
+  DEFAULT_PRICES,
   lineShare,
   SIZE_NAMES,
   STATUS,
@@ -122,6 +127,7 @@ async function pickFile() {
     sizes = records.map((r) => guessSizes(r, catalog));
     say("importMsg", hasHids(records) ? `讀到 ${records.length} 列，照 Excel 的「戶號」分戶。請檢查燈的大小。` : `讀到 ${records.length} 列。這個檔案沒有「戶號」欄，系統先照地址猜分戶，請檢查。`);
     say("createMsg", "");
+    await loadList(); // 對照最新的各戶：哪些是新的、哪些要更新、哪些付過款不能改
     renderPreview();
     $("preview").hidden = false;
   } catch {
@@ -147,19 +153,23 @@ function renderPreview() {
   const byHid = hasHids(records);
   const unknown = sizes.flat().filter((s) => !s).length;
   const noHid = byHid ? homes.filter((h) => !HID_RE.test(h.hid)).length : 0;
+  const plan = planImport(homes, listed, sheetPrices);
+  const planText = plan.updated || plan.locked ? `。新的 ${plan.made} 戶、更新 ${plan.updated} 戶` + (plan.locked ? `、${plan.locked} 戶付過款不能改` : "") : "";
   say(
     "previewSummary",
-    `共 ${homes.length} 戶、${records.length} 列，合計 ${money(homes.reduce((n, h) => n + householdTotal(h).total, 0))}` +
+    `共 ${homes.length} 戶、${records.length} 列，合計 ${money(homes.reduce((n, h) => n + householdTotal(h, sheetPrices).total, 0))}` +
       (unknown ? `；還有 ${unknown} 盞燈沒選大小` : "") +
-      (noHid ? `；${noHid} 戶的戶號沒填或格式不對（要像 H001）` : "")
+      (noHid ? `；${noHid} 戶的戶號沒填或格式不對（要像 H001）` : "") +
+      planText
   );
   const list = $("previewList");
   list.replaceChildren();
   homes.forEach((home, h) => {
     const card = el("div", { className: "hh-card" });
     const label = byHid ? home.hid || "（沒有戶號）" : `第 ${h + 1} 戶`;
-    card.append(el("p", { className: "hh-card-title" }, `${label}：${home.name}（${home.people.length} 人）· ${money(householdTotal(home).total)}`));
+    card.append(el("p", { className: "hh-card-title" }, `${label}：${home.name}（${home.people.length} 人）· ${money(householdTotal(home, sheetPrices).total)}`));
     if (home.address) card.append(el("p", { className: "small hh-addr" }, home.address));
+    card.append(el("p", { className: "small hh-plan" }, planLabel(plan.items[h])));
     for (const i of home.idx) {
       const r = records[i];
       const row = el("div", { className: "hh-row" });
@@ -188,6 +198,30 @@ function renderPreview() {
   });
 }
 
+// 這一戶匯入以後會怎樣（規格第 9、10 點）
+function planLabel(item) {
+  if (item.kind === "new") return "新的一戶";
+  if (item.kind === "locked") return `${item.old.status}：信眾回報轉帳了，還沒對帳，不能改，這次跳過（請先對帳）`;
+  const { old, next } = item;
+  const head = `${old.voided ? "恢復（作廢過）" : "更新"}：原本 ${money(item.before)} → ${money(item.after)}`;
+  if (next.status === STATUS.refund) return `${head}；已付 ${money(old.paid)}，多收了 ${money(refundDue(next))}，會變待退款`;
+  if (old.paid > 0 && amountDue(next) > 0) return `${head}；已付 ${money(old.paid)}，信眾要再按一次同意、補 ${money(amountDue(next))}`;
+  if (next.status === STATUS.paid) return `${head}；錢一樣，還是已付款`;
+  return head + (item.reconfirm ? "（信眾已經同意過，要再按一次同意）" : "");
+}
+
+// 還沒對帳的戶：網頁先拿掉的、和試算表那邊擋下來的（剛好有人在這之間回報轉帳）合在一起說
+function importResult(out, plan) {
+  const skipped = [...new Set([...plan.items.filter((x) => x.kind === "locked").map((x) => x.home.hid), ...(out.skipped ?? [])])];
+  const updated = out.updated?.length ?? 0;
+  return (
+    `建好了 ${out.made.length} 戶` +
+    (updated ? `、更新了 ${updated} 戶（連結不變）` : "") +
+    (skipped.length ? `；跳過 ${skipped.length} 戶還沒對帳的：${skipped.slice(0, 10).join("、")}${skipped.length > 10 ? "…" : ""}` : "") +
+    (out.made.length ? "。新的戶可以在下面複製連結，用 LINE 傳給那戶的負責人。" : "。")
+  );
+}
+
 async function createHomes() {
   if (busy) return;
   const check = checkImport(homes);
@@ -201,20 +235,22 @@ async function createHomes() {
     }[check.error];
     return say("createMsg", msg);
   }
-  const twice = homes.some((h) => h.hid) ? "（已經建過的戶號會被擋下來，不會重複）" : "（同一份 Excel 不要建兩次，會變成兩筆）";
-  if (!confirm(`要建立 ${homes.length} 戶的登記資料嗎？${twice}`)) return;
+  const plan = planImport(homes, listed, sheetPrices);
+  if (!plan.send.length) return say("createMsg", "沒有要建立或更新的戶（信眾回報轉帳、還沒對帳的戶要先對帳）。");
+  const note = homes.some((h) => h.hid) ? (plan.locked ? `（${plan.locked} 戶還沒對帳，跳過）` : "") : "（同一份 Excel 不要建兩次，會變成兩筆）";
+  if (!confirm(`要建立 ${plan.made} 戶、更新 ${plan.updated} 戶嗎？${note}`)) return;
   busy = true;
   $("createBtn").disabled = true;
   say("createMsg", "建立中…");
   try {
-    const out = await store.importHouseholds(password, homes.map(({ idx, ...h }) => h));
+    const out = await store.importHouseholds(password, plan.send.map(({ idx, ...h }) => h));
     if (out?.error === "exists") {
       const more = out.hids.length > 10 ? ` 等 ${out.hids.length} 戶` : "";
       return say("createMsg", `這些戶號已經建過了，請從 Excel 拿掉再匯入：${out.hids.slice(0, 10).join("、")}${more}`);
     }
     if (!out?.ok) return say("createMsg", ERRORS[out?.error] ?? "沒有建好，請再試一次。");
     say("createMsg", "");
-    say("importMsg", `建好了 ${out.made.length} 戶。下面可以複製每戶的連結，用 LINE 傳給那戶的負責人。`);
+    say("importMsg", importResult(out, plan));
     $("preview").hidden = true;
     $("excelFile").value = "";
     await loadList();
@@ -228,6 +264,7 @@ async function createHomes() {
 
 // ── 各戶連結和付款 ──
 let listed = [];
+let sheetPrices = DEFAULT_PRICES; // 試算表「設定」裡的價錢（預覽用一樣的算）
 
 async function loadList() {
   say("listMsg", "讀取中…");
@@ -235,6 +272,7 @@ async function loadList() {
     const out = await store.listHouseholds(password);
     if (!out?.ok) return say("listMsg", ERRORS[out?.error] ?? "讀不到。");
     listed = out.households;
+    sheetPrices = out.prices ?? DEFAULT_PRICES;
     say("listMsg", "");
     renderList();
   } catch {
@@ -251,19 +289,60 @@ async function copyText(text, msgId) {
   }
 }
 
-async function setPaid(id, paid, button) {
-  if (!paid && !confirm("要改回「未收款」嗎？")) return;
+// 對帳、作廢、退款：ask 是要先問的話（null：不用問）
+async function act(button, ask, work) {
+  if (ask && !confirm(ask)) return;
   button.disabled = true;
   try {
-    const out = await store.markPaid(password, id, paid);
-    if (!out?.ok) return say("listMsg", ERRORS[out?.error] ?? "沒有改好，請再按一次。");
-    const at = listed.findIndex((h) => h.id === id);
+    const out = await work();
+    if (!out?.ok) return say("listMsg", out?.error === "state" ? "這一戶現在不能這樣改，請按「重新整理」看最新的狀態。" : ERRORS[out?.error] ?? "沒有改好，請再按一次。");
+    const at = listed.findIndex((h) => h.id === out.household.id);
     if (at >= 0) listed[at] = { ...listed[at], ...out.household };
     renderList();
   } catch {
     say("listMsg", "沒有改好（可能是網路不穩），請再按一次。");
   } finally {
     button.disabled = false;
+  }
+}
+
+function button(text, quiet, ask, work) {
+  const b = el("button", { className: `lamp-btn hh-small-btn${quiet ? " lamp-btn-quiet" : ""}`, type: "button" }, text);
+  b.addEventListener("click", () => act(b, ask, work));
+  return b;
+}
+
+// 這一戶現在能按的：收款／退款／改回未收／作廢／取消作廢
+function rowButtons(h) {
+  const who = `${h.hid || ""} ${h.name}`.trim();
+  const out = [];
+  if (h.status === STATUS.refund) out.push(button(`已退款 ${money(refundDue(h))}`, false, `已經退給 ${who} ${money(refundDue(h))} 了嗎？`, () => store.refundHousehold(password, h.id, refundDue(h))));
+  else if (amountDue(h) > 0) out.push(button(`已收到 ${money(amountDue(h))}`, false, null, () => store.markPaid(password, h.id, true, amountDue(h))));
+  if (h.status === STATUS.paid) out.push(button("改回未收", true, "要改回「未收款」嗎？", () => store.markPaid(password, h.id, false)));
+  if (h.voided) out.push(button("取消作廢", true, `要恢復 ${who} 嗎？連結會重新可以用。`, () => store.unvoidHousehold(password, h.id)));
+  else if (h.status !== STATUS.reported) {
+    const money_ = h.paid > 0 ? `已收的 ${money(h.paid)} 會變成待退款。` : "";
+    out.push(button("作廢", true, `要作廢 ${who} 嗎？連結會停用，資料留在試算表。${money_}`, () => store.voidHousehold(password, h.id)));
+  }
+  return out;
+}
+
+async function voidAll() {
+  const can = listed.filter(canVoidInBatch).length;
+  const kept = listed.filter((h) => !h.voided && !canVoidInBatch(h)).length;
+  if (!can) return say("listMsg", kept ? `沒有可以一次作廢的戶：剩下的 ${kept} 戶收過錢或還沒對帳，要一戶一戶處理。` : "沒有可以作廢的戶。");
+  const keptText = kept ? `收過錢、還沒對帳的 ${kept} 戶不會動，要一戶一戶處理。` : "";
+  if (!confirm(`全部作廢：要作廢 ${can} 戶嗎？連結會停用，資料留在試算表；之後同一個戶號再匯入就會恢復。${keptText}`)) return;
+  $("voidAllBtn").disabled = true;
+  try {
+    const out = await store.voidAll(password);
+    if (!out?.ok) return say("listMsg", ERRORS[out?.error] ?? "沒有改好，請再按一次。");
+    await loadList(); // 先重讀再說結果（重讀會清掉訊息）
+    say("listMsg", `作廢了 ${out.voided.length} 戶` + (out.kept.length ? `；沒動的 ${out.kept.length} 戶（收過錢或還沒對帳）：${out.kept.slice(0, 10).join("、")}` : "") + "。");
+  } catch {
+    say("listMsg", "沒有改好（可能是網路不穩），請先按「重新整理」看看。");
+  } finally {
+    $("voidAllBtn").disabled = false;
   }
 }
 
@@ -281,9 +360,6 @@ function renderList() {
     copy.addEventListener("click", () => copyText(url, "listMsg"));
     const line = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: lineShare(h.name, url), target: "_blank", rel: "noopener" }, "LINE");
     const open = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: url, target: "_blank", rel: "noopener" }, "看");
-    const paid = h.status === STATUS.paid;
-    const pay = el("button", { className: `lamp-btn hh-small-btn${paid ? " lamp-btn-quiet" : ""}`, type: "button" }, paid ? "改回未收" : "已收到款項");
-    pay.addEventListener("click", () => setPaid(h.id, !paid, pay));
     const status = el("span", { className: `hh-status hh-status-${Object.keys(STATUS).find((k) => STATUS[k] === h.status) ?? "pending"}` }, h.status);
     body.append(
       el(
@@ -293,10 +369,11 @@ function renderList() {
         el("td", {}, h.name),
         el("td", {}, String(h.people)),
         el("td", {}, money(h.total)),
+        el("td", {}, h.paid ? money(h.paid) : ""),
         el("td", {}, status),
         el("td", {}, h.last5 || ""),
         el("td", { className: "hh-actions" }, copy, line, open),
-        el("td", {}, pay)
+        el("td", { className: "hh-actions" }, ...rowButtons(h))
       )
     );
   }
@@ -311,6 +388,7 @@ $("adminPassword").addEventListener("keydown", (e) => {
 $("excelFile").addEventListener("change", pickFile);
 $("createBtn").addEventListener("click", createHomes);
 $("refreshBtn").addEventListener("click", loadList);
+$("voidAllBtn").addEventListener("click", voidAll);
 $("statusFilter").addEventListener("change", renderList);
 const saved = recallPassword(session);
 if (saved) login(saved, true);

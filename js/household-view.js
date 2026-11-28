@@ -2,7 +2,7 @@
 // 待確認：看全家的資料和金額 →「資料正確，我同意」→ 已確認：選付款方式（轉帳：複製帳號、填末五碼；信用卡：之後接綠界）
 // → 已回報付款：等樞理對帳 → 已付款。計算在 js/household.js，讀寫試算表在 js/lamp-store.js。
 import { createStore } from "./lamp-store.js";
-import { readHouseholdHash, householdTotal, personLines, cardAmount, cleanLast5, money, STATUS, CARD_FEE_RATE } from "./household.js";
+import { readHouseholdHash, personLines, cardAmount, cleanLast5, money, STATUS, CARD_FEE_RATE, amountDue, refundDue } from "./household.js";
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -20,8 +20,8 @@ const el = (tag, props = {}, ...kids) => {
   return node;
 };
 
-// 應付金額：用匯入時試算表算好、存起來的（之後改了價錢，已經發出去的連結金額不會變）
-const amountDue = () => home.total || householdTotal(home, settings.prices).total;
+// 金額用匯入時試算表算好、存起來的（之後改了價錢，已經發出去的連結金額不會變）；要付的是「應付 − 已付」（補差額，規格第 10 點）
+const due = () => amountDue(home);
 
 function renderPeople() {
   const prices = settings.prices;
@@ -40,10 +40,12 @@ function renderPeople() {
     card.append(list);
     box.append(card);
   }
-  const total = amountDue();
-  say("totalAmount", money(total));
+  say("totalAmount", money(home.total));
+  const topUp = home.paid > 0 && due() > 0;
+  say("paidNote", topUp ? `已付 ${money(home.paid)}，還要補 ${money(due())}。` : "");
+  $("paidNote").hidden = !topUp;
   $("jigaiNote").hidden = !home.people.some((p) => p.jigai.length) || prices.jigai > 0;
-  return total;
+  return due();
 }
 
 function renderPay(total) {
@@ -64,24 +66,38 @@ function renderPay(total) {
   }
 }
 
+function after(title, text) {
+  say("afterTitle", title);
+  say("afterText", text);
+}
+
+// 作廢的：只說連結停用了（收過錢的寫要退多少）
+function renderVoided() {
+  for (const step of ["checkStep", "payStep"]) $(step).hidden = true;
+  $("afterStep").hidden = false;
+  const back = refundDue(home);
+  after("這個連結已經停用了", back > 0 ? `樞理會退還您 ${money(back)}。有問題請聯絡傳連結給您的樞理。` : "如果有問題，請聯絡傳連結給您的樞理。");
+}
+
 // 照狀態顯示哪幾步
 function render() {
+  if (home.voided) return renderVoided();
   const total = renderPeople();
   const s = home.status;
   $("checkStep").hidden = false;
   $("confirmBox").hidden = s !== STATUS.pending;
   $("confirmedNote").hidden = s === STATUS.pending;
   $("payStep").hidden = s !== STATUS.confirmed;
-  $("afterStep").hidden = s !== STATUS.reported && s !== STATUS.paid;
-  if (s === STATUS.confirmed) renderPay(total);
-  if (s === STATUS.reported) {
-    say("afterTitle", "已收到您的轉帳通知");
-    say("afterText", `帳號末五碼 ${home.last5}。樞理核對款項後會更新狀態，再次打開這個連結就看得到。如果末五碼填錯，請直接告訴傳連結給您的樞理。`);
-  }
-  if (s === STATUS.paid) {
-    say("afterTitle", "已完成付款");
-    say("afterText", "感謝您，樞理已收到款項，會為您家點燈。");
-  }
+  $("afterStep").hidden = ![STATUS.reported, STATUS.paid, STATUS.refund].includes(s);
+  const nothingToPay = s === STATUS.confirmed && due() === 0; // 只有祭改另計、應付 0 元
+  if (nothingToPay) {
+    $("payStep").hidden = true;
+    $("afterStep").hidden = false;
+    after("已確認", "感謝您，這次不用付款。");
+  } else if (s === STATUS.confirmed) renderPay(total);
+  if (s === STATUS.reported) after("已收到您的轉帳通知", `帳號末五碼 ${home.last5}。樞理核對款項後會更新狀態，再次打開這個連結就看得到。如果末五碼填錯，請直接告訴傳連結給您的樞理。`);
+  if (s === STATUS.paid) after("已完成付款", "感謝您，樞理已收到款項，會為您家點燈。");
+  if (s === STATUS.refund) after("資料已更新", `您多付了，樞理會退還您 ${money(refundDue(home))}。`);
 }
 
 async function copy(text, done) {
@@ -99,8 +115,14 @@ async function act(button, work, msgId) {
   button.disabled = true;
   try {
     const out = await work();
+    if (out?.error === "changed") {
+      await start(); // 樞理剛更新過資料：重新讀，請他再看一次
+      say(msgId, "資料剛剛更新了，請再看一次上面的內容。");
+      return false;
+    }
     if (!out?.ok) {
-      say(msgId, out?.error === "not confirmed" ? "請先確認資料。" : "沒有送出去，請再按一次。");
+      const why = { "not confirmed": "請先確認資料。", voided: "這個連結已經停用了。" }[out?.error];
+      say(msgId, why ?? "沒有送出去，請再按一次。");
       return false;
     }
     home = { ...home, ...out.household, people: home.people };
@@ -116,7 +138,7 @@ async function act(button, work, msgId) {
 }
 
 async function confirmData() {
-  if (await act($("confirmBtn"), () => store.confirmHousehold(id), "wrongMsg")) {
+  if (await act($("confirmBtn"), () => store.confirmHousehold(id, home.version), "wrongMsg")) {
     $("payTitle").focus();
     $("payStep").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -129,7 +151,7 @@ async function report() {
     return $("last5").focus();
   }
   say("reportMsg", "");
-  if (await act($("reportBtn"), () => store.reportPayment(id, last5), "reportMsg")) {
+  if (await act($("reportBtn"), () => store.reportPayment(id, last5, home.version), "reportMsg")) {
     $("afterTitle").focus();
     $("afterStep").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -155,7 +177,7 @@ $("wrongBtn").addEventListener("click", () =>
   say("wrongMsg", "請直接回覆傳連結給您的樞理（例如 LINE），告訴我們哪裡要改。改好後會再傳新的連結給您。")
 );
 $("copyAccount").addEventListener("click", () => copy(settings.bank.account.replace(/\D/g, ""), "已複製帳號，可以貼到網路銀行。"));
-$("copyAmount").addEventListener("click", () => copy(String(amountDue()), "已複製金額。"));
+$("copyAmount").addEventListener("click", () => copy(String(due()), "已複製金額。"));
 $("reportBtn").addEventListener("click", report);
 $("last5").addEventListener("keydown", (e) => {
   if (e.key === "Enter") report();
