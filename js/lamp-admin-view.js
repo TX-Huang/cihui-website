@@ -359,7 +359,7 @@ function renderList() {
     const copy = el("button", { className: "lamp-btn lamp-btn-quiet hh-small-btn", type: "button" }, "複製");
     copy.addEventListener("click", () => copyText(url, "listMsg"));
     const line = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: lineShare(h.name, url), target: "_blank", rel: "noopener" }, "LINE");
-    const open = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: url, target: "_blank", rel: "noopener" }, "看");
+    const open = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: url }, "看");
     const status = el("span", { className: `hh-status hh-status-${Object.keys(STATUS).find((k) => STATUS[k] === h.status) ?? "pending"}` }, h.status);
     body.append(
       el(

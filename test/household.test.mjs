@@ -284,6 +284,13 @@ test("7. 管理頁：用 sessionStorage、一打開就試記住的密碼、密�
   assert.match(html, /id="adminLogout"/);
 });
 
+test("7b. 「看」在同一個分頁打開那一戶（app 裡、LINE 裡的瀏覽器不開新分頁，按了會沒反應）", () => {
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  const look = view.split("\n").find((line) => /"看"\)/.test(line));
+  assert.ok(look, "找得到做「看」的那一行");
+  assert.doesNotMatch(look, /_blank/);
+});
+
 test("8. 生日照原樣存成文字（試算表不會改成西元日期）", () => {
   const gs = readFileSync(new URL("../tools/lamp-sheet.gs", import.meta.url), "utf8");
   assert.match(gs, /function asText\(/);
