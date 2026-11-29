@@ -1230,7 +1230,7 @@ footer .credit {
 }
 
 /* 光明燈：兩條運勢線，舊年往下（灰）、新年往上（金，微微發光），在元旦交會 */
-.lamp {
+.lamp-curve {
   margin: 0 0 16px;
   padding: 16px;
   border-radius: 16px;
@@ -1270,7 +1270,7 @@ footer .credit {
   font-size: 11px;
   fill: var(--text-soft);
 }
-.lamp figcaption {
+.lamp-curve figcaption {
   margin-top: 12px;
   text-align: center;
   font-size: 14px;

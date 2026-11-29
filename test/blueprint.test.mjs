@@ -124,7 +124,7 @@ test("wording follows the slides", () => {
 });
 
 test("光明燈: just the chart, no 點燈 button or glow (the effect was too small)", () => {
-  const lamp = html.match(/<figure class="lamp"[\s\S]*?<\/figure>/)?.[0] ?? "";
+  const lamp = html.match(/<figure class="lamp-curve"[\s\S]*?<\/figure>/)?.[0] ?? "";
   assert.match(lamp, /<svg class="handover"/, "the chart is still there");
   assert.doesNotMatch(lamp, /<button|lamp-light|示意/, "no button, no glow, no demo note");
   const view = read("js/blueprint-view.js");

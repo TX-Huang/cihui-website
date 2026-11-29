@@ -136,3 +136,21 @@ test("the plaque font credit is not on the home page, but every inner page foote
     assert.match(footer, /CC BY-ND 3\.0 TW/, `${file}: states the licence`);
   }
 });
+
+// 2026-11-29 使用者：光明燈的頁「有點偏在左邊」。原因：服務頁的光明燈圖也叫 .lamp，它的 margin 蓋掉了 .content 的置中
+test("跟 .content 放在一起的 class，自己的規則不能改 margin（不然整頁就不置中）", () => {
+  const css = readFileSync(new URL("../pages.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const pages = ["about", "events", "gallery", "household", "lamp-admin", "lamp-link", "lamp", "services"];
+  const extra = new Set();
+  for (const p of pages) {
+    const html = readFileSync(new URL(`../${p}.html`, import.meta.url), "utf8");
+    for (const m of html.matchAll(/class="content ([^"]+)"/g)) m[1].split(/\s+/).forEach((c) => extra.add(c));
+  }
+  assert.ok(extra.has("lamp"), "光明燈的頁用 content lamp");
+  for (const [, selector, body] of css.matchAll(/(?:^|\})\s*([^{}]+?)\s*\{([^}]*)\}/g)) {
+    for (const one of selector.split(",").map((s) => s.trim())) {
+      const bare = /^\.([\w-]+)$/.exec(one);
+      if (bare && extra.has(bare[1])) assert.doesNotMatch(body, /(^|[;\s])margin(-left|-right)?\s*:/, `${one} 改了 margin`);
+    }
+  }
+});
