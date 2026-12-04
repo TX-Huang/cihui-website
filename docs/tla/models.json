@@ -1,0 +1,11 @@
+{
+  "models": [
+    {
+      "files": ["js/lamp-admin-view.js", "js/household.js", "js/admin-session.js"],
+      "spec": "docs/tla/AdminList.tla",
+      "pass": ["docs/tla/AdminList.cfg"],
+      "fail": ["docs/tla/AdminList-buggy.cfg"]
+    }
+  ],
+  "exempt": {}
+}
