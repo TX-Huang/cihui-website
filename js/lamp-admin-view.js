@@ -1,4 +1,4 @@
-// 樞理的「光明燈各戶管理」（lamp-admin.html）：登入 → 匯入 Excel、檢查分戶 → 建立 → 每戶的連結、對帳。
+// 樞理的「光明燈各戶管理」（lamp-admin.html）：登入 → 從試算表讀入、檢查分戶 → 建立 → 每戶的連結、對帳。
 // 計算在 js/household.js，讀寫試算表在 js/lamp-store.js（tools/lamp-sheet.gs）。
 import { createStore } from "./lamp-store.js";
 import { sessionStore, rememberPassword, recallPassword, forgetPassword } from "./admin-session.js";
@@ -29,14 +29,13 @@ import {
 const $ = (id) => document.getElementById(id);
 const store = createStore();
 const session = sessionStore();
-const SHEETJS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
 const ERRORS = {
   password: "密碼不對。",
   "no password": "請先在試算表的「設定」分頁設定密碼（B1 那一格）。",
   locked: "密碼錯太多次，請 10 分鐘後再試。",
   storage: "這台裝置不能存（可能是私密瀏覽）。",
   size: "有燈還沒選大燈或小燈。",
-  invalid: "資料有不對的地方，請重新選檔案再試。",
+  invalid: "資料有不對的地方，請在試算表改好再讀入一次。",
   unknown: "試算表的程式還是舊的：請照 tools/lamp-sheet.gs 最上面的說明，貼上新版、部署「新版本」。"
 };
 let password = "";
@@ -93,46 +92,31 @@ function logout() {
   say("loginMsg", "已登出。");
 }
 
-// ── 匯入 Excel ──
-function loadSheetJs() {
-  if (globalThis.XLSX) return Promise.resolve(globalThis.XLSX);
-  return new Promise((resolve, reject) => {
-    const s = el("script", { src: SHEETJS, onload: () => resolve(globalThis.XLSX), onerror: reject });
-    document.head.append(s);
-  });
-}
-
-async function readFile(file) {
-  const XLSX = await loadSheetJs();
-  const book = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: false });
-  // 第一個有「地址」或「光明燈」標題的工作表
-  for (const name of book.SheetNames) {
-    const rows = XLSX.utils.sheet_to_json(book.Sheets[name], { header: 1, raw: false, defval: "" });
-    const out = readRows(rows);
-    if (!out.error) return out;
-  }
-  return { records: [], error: "header" };
-}
-
-async function pickFile() {
-  const file = $("excelFile").files?.[0];
+// ── 從試算表讀入（test/source-sheet.test.mjs 11g、11h）：讀試算表裡系統以外的分頁 ──
+async function pickSheet() {
+  if (busy) return;
   $("preview").hidden = true;
-  if (!file) return;
-  say("importMsg", "讀檔中…");
+  say("importMsg", "從試算表讀取中…");
   try {
-    const out = await readFile(file);
-    if (out.error) return say("importMsg", "這個檔案找不到「光明燈項目」或「地址」的標題列，或是沒有任何一盞燈。");
-    records = out.records;
-    breaks = guessBreaks(records);
-    sizes = records.map((r) => guessSizes(r, catalog));
-    say("importMsg", hasHids(records) ? `讀到 ${records.length} 列，照 Excel 的「戶號」分戶。請檢查燈的大小。` : `讀到 ${records.length} 列。這個檔案沒有「戶號」欄，系統先照地址猜分戶，請檢查。`);
-    say("createMsg", "");
-    await loadList(); // 對照最新的各戶：哪些是新的、哪些要更新、哪些付過款不能改
-    renderPreview();
-    $("preview").hidden = false;
+    const out = await store.sourceRows(password);
+    if (!out?.ok) return say("importMsg", ERRORS[out?.error] ?? "讀不到試算表。");
+    const found = out.sheets.map((s) => readRows(s.rows)).find((r) => !r.error);
+    if (!found) return say("importMsg", "試算表裡找不到有「光明燈項目」和「地址」標題的分頁，或是沒有任何一盞燈。");
+    await showRecords(found.records, "試算表");
   } catch {
-    say("importMsg", "讀不了這個檔案（Excel 檔壞掉、或網路連不到 Excel 讀取工具）。");
+    say("importMsg", "連不上試算表，請稍後再試。");
   }
+}
+
+async function showRecords(list, from) {
+  records = list;
+  breaks = guessBreaks(records);
+  await loadList(); // 對照最新的各戶：哪些是新的、哪些要更新、哪些付過款不能改；也拿到設定裡的價錢
+  sizes = records.map((r) => guessSizes(r, catalog, sheetPrices));
+  say("importMsg", hasHids(records) ? `讀到 ${records.length} 列，照${from}的「戶號」分戶。請檢查燈的大小。` : `讀到 ${records.length} 列。這個檔案沒有「戶號」欄，系統先照地址猜分戶，請檢查。`);
+  say("createMsg", "");
+  renderPreview();
+  $("preview").hidden = false;
 }
 
 function sizeSelect(i, j) {
@@ -179,8 +163,8 @@ function renderPreview() {
       for (const j of r.jigai) lamps.append(el("span", { className: "hh-lamp" }, `祭改・${j}`));
       row.append(who, lamps);
       if (r.address && r.address !== home.address) row.append(el("span", { className: "small hh-other-addr" }, r.address));
-      const off = amountMismatch(r, sizes[i]);
-      if (off) row.append(el("span", { className: "hh-warn" }, `Excel 金額 ${money(off.excel)}，系統算 ${money(off.counted)}`));
+      const off = amountMismatch(r, sizes[i], sheetPrices);
+      if (off) row.append(el("span", { className: "hh-warn" }, `試算表金額 ${money(off.excel)}，系統算 ${money(off.counted)}`));
       // 分戶（沒有戶號的檔案才有）：每戶第一列可以併到上一戶；其他列可以從這裡分開（同一個人的第二盞燈不能跟他自己分開）
       const samePerson = i > 0 && (r.continued || r.name === records[i - 1].name);
       if (!byHid && i > 0 && !samePerson) {
@@ -228,7 +212,7 @@ async function createHomes() {
   if (check.error) {
     const msg = {
       empty: "沒有資料。",
-      many: `一次最多 ${MAX_HOUSEHOLDS} 戶，請把 Excel 分成幾個檔案。`,
+      many: `一次最多 ${MAX_HOUSEHOLDS} 戶，請分批讀入。`,
       lines: `第 ${check.at + 1} 戶超過 ${MAX_LINES} 列，可能分戶分錯了。`,
       size: `${homes[check.at]?.hid || `第 ${check.at + 1} 戶`} 還有燈沒選大燈或小燈。`,
       hid: `${homes[check.at]?.name ?? ""} 那一戶的戶號沒填或格式不對（要像 H001）。`
@@ -237,7 +221,7 @@ async function createHomes() {
   }
   const plan = planImport(homes, listed, sheetPrices);
   if (!plan.send.length) return say("createMsg", "沒有要建立或更新的戶（信眾回報轉帳、還沒對帳的戶要先對帳）。");
-  const note = homes.some((h) => h.hid) ? (plan.locked ? `（${plan.locked} 戶還沒對帳，跳過）` : "") : "（同一份 Excel 不要建兩次，會變成兩筆）";
+  const note = homes.some((h) => h.hid) ? (plan.locked ? `（${plan.locked} 戶還沒對帳，跳過）` : "") : "（沒有戶號的資料不要建兩次，會變成兩筆）";
   if (!confirm(`要建立 ${plan.made} 戶、更新 ${plan.updated} 戶嗎？${note}`)) return;
   busy = true;
   $("createBtn").disabled = true;
@@ -246,13 +230,12 @@ async function createHomes() {
     const out = await store.importHouseholds(password, plan.send.map(({ idx, ...h }) => h));
     if (out?.error === "exists") {
       const more = out.hids.length > 10 ? ` 等 ${out.hids.length} 戶` : "";
-      return say("createMsg", `這些戶號已經建過了，請從 Excel 拿掉再匯入：${out.hids.slice(0, 10).join("、")}${more}`);
+      return say("createMsg", `這些戶號已經建過了，請從試算表拿掉再讀入：${out.hids.slice(0, 10).join("、")}${more}`);
     }
     if (!out?.ok) return say("createMsg", ERRORS[out?.error] ?? "沒有建好，請再試一次。");
     say("createMsg", "");
     say("importMsg", importResult(out, plan));
     $("preview").hidden = true;
-    $("excelFile").value = "";
     await loadList();
   } catch {
     say("createMsg", "沒有建好（可能是網路不穩）。請先按下面的「重新整理」看看有沒有建好，沒有再按一次。");
@@ -385,7 +368,7 @@ $("adminLogout").addEventListener("click", logout);
 $("adminPassword").addEventListener("keydown", (e) => {
   if (e.key === "Enter") login();
 });
-$("excelFile").addEventListener("change", pickFile);
+$("sheetImport").addEventListener("click", pickSheet);
 $("createBtn").addEventListener("click", createHomes);
 $("refreshBtn").addEventListener("click", loadList);
 $("voidAllBtn").addEventListener("click", voidAll);

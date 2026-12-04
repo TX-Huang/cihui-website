@@ -145,6 +145,7 @@ function doPost(e) {
   if (action === "unvoidHousehold") return unvoidHousehold(data);
   if (action === "voidAll") return voidAll(data);
   if (action === "refundHousehold") return refundHousehold(data);
+  if (action === "sourceRows") return sourceRows(data);
   return answer({ ok: false, error: "unknown" });
 }
 
@@ -154,7 +155,7 @@ const HOMES = "家戶";
 // 新的欄位只能加在最後面（已經在用的試算表，舊欄位的位置不能動）
 const HOME_HEADER = ["編號", "戶號", "戶名", "地址", "人數", "光明燈合計", "祭改合計", "應付金額", "狀態", "確認時間", "付款方式", "帳號末五碼", "回報付款時間", "已收款金額", "收款時間", "備註", "建立時間", "作廢時間", "最後一筆收款", "資料版本"];
 const LINES = "家戶明細";
-const LINE_HEADER = ["編號", "順序", "姓名", "生日", "時辰", "生肖", "地址", "類別", "項目", "大小", "金額"];
+const LINE_HEADER = ["編號", "順序", "姓名", "生日", "時辰", "生肖", "地址", "類別", "項目", "大小", "金額", "uid"];
 // <shared-rules> 規格 test/household.test.mjs 第 10 點。js/household.js 和 tools/lamp-sheet.gs 各有一份，要一字不差（測試會比對）
 const STATUS = { pending: "待確認", confirmed: "已確認", reported: "已回報付款", paid: "已付款", refund: "待退款", voided: "已作廢" };
 // home：{ total 應付, paid 已收, lastReceived 最後一筆收款（改回未收只扣這筆）, voided 作廢了沒, version 資料版本, status, last5 }
@@ -476,7 +477,7 @@ function importHouseholds(data) {
     }
     // 全部檢查完才寫（資料有錯就一筆都不改）。寫的順序：先加新明細 → 再刪舊明細 → 最後才改家戶，
     // 中途被 Google 中斷時，家戶還是舊的金額和狀態（不會變成新金額配上空的明細）
-    const lines = tab(LINES, LINE_HEADER);
+    const lines = linesSheet();
     const oldLineRows = lineRowsOf(lines, changes.map((c) => c.id));
     if (lineRows.length) lines.getRange(lines.getLastRow() + 1, 1, lineRows.length, LINE_HEADER.length).setValues(lineRows);
     deleteRowNumbers(lines, oldLineRows);
@@ -501,17 +502,45 @@ function homeLines(id, people, p) {
   let order = 0;
   for (const person of people) {
     const base = [cell(String(person.name || "").slice(0, 40)), asText(String(person.birth || "").slice(0, 40)), cell(String(person.hour || "").slice(0, 20)), cell(String(person.zodiac || "").slice(0, 10)), cell(String(person.address || "").slice(0, 120))];
+    const uid = cell(String(person.uid || "").slice(0, 20));
     for (const l of (Array.isArray(person.lamps) ? person.lamps : []).slice(0, 60)) {
       if (!SIZE_NAMES[l.size]) return null;
       lampSum += p[l.size];
-      rows.push([id, ++order].concat(base, ["光明燈", cell(String(l.name || "").slice(0, 20)), SIZE_NAMES[l.size], p[l.size]]));
+      rows.push([id, ++order].concat(base, ["光明燈", cell(String(l.name || "").slice(0, 20)), SIZE_NAMES[l.size], p[l.size], uid]));
     }
     for (const j of (Array.isArray(person.jigai) ? person.jigai : []).slice(0, 60)) {
       jigaiSum += p.jigai;
-      rows.push([id, ++order].concat(base, ["祭改", cell(String(j || "").slice(0, 20)), "", p.jigai || "另計"]));
+      rows.push([id, ++order].concat(base, ["祭改", cell(String(j || "").slice(0, 20)), "", p.jigai || "另計", uid]));
     }
   }
   return { rows: rows, lampSum: lampSum, jigaiSum: jigaiSum };
+}
+
+// 舊的試算表少了後來加的 uid 欄：補上標題
+function linesSheet() {
+  const sheet = tab(LINES, LINE_HEADER);
+  if (sheet.getLastColumn() < LINE_HEADER.length) sheet.getRange(1, 1, 1, LINE_HEADER.length).setValues([LINE_HEADER]);
+  return sheet;
+}
+
+// 資料來源（test/source-sheet.test.mjs 11e，要密碼）：系統以外的分頁照畫面上看到的字整張給管理頁，管理頁用匯入 Excel 的同一套規則讀
+const SYSTEM_TABS = [SHEET, NAMES, SETTINGS, HOMES, LINES, CHANGES];
+const SOURCE_MAX_ROWS = 5000;
+const SOURCE_MAX_COLS = 30;
+function sourceRows(data) {
+  return locked(() => {
+    const problem = passwordProblem(data.password);
+    if (problem) return answer({ ok: false, error: problem });
+    const sheets = SpreadsheetApp.getActive()
+      .getSheets()
+      .filter((s) => SYSTEM_TABS.indexOf(s.getName()) < 0)
+      .map((s) => {
+        const rows = Math.min(Math.max(s.getLastRow(), 1), SOURCE_MAX_ROWS);
+        const cols = Math.min(Math.max(s.getLastColumn(), 1), SOURCE_MAX_COLS);
+        return { name: s.getName(), rows: s.getRange(1, 1, rows, cols).getDisplayValues() };
+      });
+    return answer({ ok: true, sheets: sheets });
+  });
 }
 
 // 「家戶明細」裡這些編號的列在第幾列（要在加新明細之前找，新加的同編號列才不會被刪）

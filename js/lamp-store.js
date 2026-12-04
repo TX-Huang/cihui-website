@@ -54,12 +54,21 @@ function demoStore(storage) {
       }
     },
     register: async () => ({ ok: true, demo: true }),
+    sourceRows: async (password) => (login(password).ok ? { ok: true, sheets: [{ name: "工作表1", rows: DEMO_SOURCE }] } : login(password)),
     ...demoHouseholds(storage, login)
   };
 }
 
 // ── 一戶一個連結（2026-11-26）：試用模式存在這台裝置 ──
 const DEMO_HOMES_KEY = "cihui-lamp-demo-households";
+// 試用模式的「光明燈道親資料」（跟真的試算表同一種格式，人名地址是假的）
+const DEMO_SOURCE = [
+  ["uid", "", "生 日", "時辰", "光明燈項目", "生肖", "祭改項目", "", "地 址", "金額"],
+  ["H90101", "試用甲", "61.09.18", "巳", "家運昌隆", "鼠", "", "", "範例市一路1號", "3600"],
+  ["H90101", "試用甲", "61.09.18", "巳", "身體健康", "鼠", "", "", "範例市一路1號", "1200"],
+  ["H90102", "試用乙", "65.07.25", "吉", "元神光采", "龍", "偏沖太歲", "", "範例市一路1號", "1200"],
+  ["H90201", "試用丙", "53.11.01", "酉", "財運亨通", "龍", "", "", "範例市二路2號", "3600"]
+];
 const DEMO_SETTINGS = {
   prices: { ...DEFAULT_PRICES, cardFee: CARD_FEE_RATE },
   bank: { name: "範例銀行（試用）", code: "000", account: "0000-1234-5678", holder: "慈惠道場（試用）" },
@@ -184,7 +193,8 @@ function sheetStore(url, fetchFn) {
     voidHousehold: (password, id) => post({ action: "voidHousehold", password, id }),
     unvoidHousehold: (password, id) => post({ action: "unvoidHousehold", password, id }),
     voidAll: (password) => post({ action: "voidAll", password }),
-    refundHousehold: (password, id, seen) => post({ action: "refundHousehold", password, id, seen })
+    refundHousehold: (password, id, seen) => post({ action: "refundHousehold", password, id, seen }),
+    sourceRows: (password) => post({ action: "sourceRows", password })
   };
 }
 

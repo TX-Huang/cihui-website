@@ -1,0 +1,112 @@
+// 11. 2026-12-04 使用者：資料改放在 Google 試算表「光明燈道親資料」（NAS 同步過去），給了新格式：
+//     標題「uid（空白＝姓名）生 日 時辰 光明燈項目 生肖 祭改項目（空白＝遇九）地 址 金額」，uid 像 H00101 = 戶號 H001 + 第 01 個人。
+//     使用者選了：金額欄決定大小（1A）；一個人兩盞燈 = 兩列、uid 一樣（2A）；管理頁按「從試算表讀入」才建立（3A）。
+// 規格：
+//   a. 讀得到 uid 欄：H00101 → uid H00101、戶號 H001（小寫也認）；uid 不是「H＋至少 5 個數字」→ 戶號就是那串字，匯入前擋下來。
+//   b. 同一個 uid 的兩列 = 同一個人的兩盞燈；同名不同 uid = 兩個人。
+//   c. 時辰只寫一個字：吉 → 吉時、巳 → 巳時；已經寫「巳時」不動；看不懂的（國）照原樣。
+//   d. 大小照試算表「設定」的價錢猜（小燈價錢改 1800，1800 就是小燈）；管理頁預覽和金額提醒都用設定的價錢。
+//   e. 試算表新動作 sourceRows（要密碼）：回傳系統以外的分頁（不含 登記、燈的名目、設定、家戶、家戶明細、異動紀錄）的顯示值。
+//   f. 匯入時 uid 寫進「家戶明細」最後一欄「uid」。
+//   g. 管理頁有「從試算表讀入」按鈕；試用模式也讀得到一份範例。
+//   h. 2026-12-04 使用者：「選擇檔案可以拿掉了」——管理頁不再有選 Excel 檔，也不再載入讀 Excel 的工具。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { readRows, guessBreaks, guessSizes, groupHouseholds, checkImport, householdTotal } from "../js/household.js";
+import { createStore } from "../js/lamp-store.js";
+import { loadScript } from "./fake-sheet.mjs";
+
+const HEAD = ["uid", "", "生 日", "時辰", "光明燈項目", "生肖", "祭改項目", "", "地 址", "金額"];
+const row = (uid, name, lamp, amount, hour = "巳", jigai = "") => [uid, name, "61.09.18", hour, lamp, "鼠", jigai, "", "高雄市1號", amount];
+
+test("11a. uid 欄：H00101 → 戶號 H001；格式不對擋下來", () => {
+  const { records, error } = readRows([HEAD, row("H00101", "林秋月", "家運昌隆", "3600"), row("h00203", "許月苓", "事業順利", "1800")]);
+  assert.equal(error, null);
+  assert.deepEqual(records.map((r) => [r.uid, r.hid, r.name]), [
+    ["H00101", "H001", "林秋月"],
+    ["H00203", "H002", "許月苓"]
+  ]);
+  const bad = readRows([HEAD, row("A12", "甲", "家運昌隆", "3600")]).records;
+  const homes = groupHouseholds(bad, guessBreaks(bad), [["big"]]);
+  assert.equal(checkImport(homes).error, "hid");
+});
+
+test("11b. 同一個 uid 兩列 = 一個人兩盞燈；同名不同 uid = 兩個人", () => {
+  const { records } = readRows([
+    HEAD,
+    row("H00101", "林秋月", "家運昌隆", "3600"),
+    row("H00101", "林秋月", "身體健康", "1800"),
+    row("H00102", "林秋月", "元神光采", "1800")
+  ]);
+  const sizes = records.map((r) => guessSizes(r, {}, { big: 3600, small: 1800 }));
+  const homes = groupHouseholds(records, guessBreaks(records), sizes);
+  assert.equal(homes.length, 1);
+  assert.deepEqual(homes[0].people.map((p) => [p.uid, p.lamps.length]), [
+    ["H00101", 2],
+    ["H00102", 1]
+  ]);
+});
+
+test("11c. 時辰一個字補成「X時」，吉 → 吉時，看不懂的照原樣", () => {
+  const hours = (list) => readRows([HEAD, ...list.map((h, i) => row(`H0010${i + 1}`, `人${i}`, "家運昌隆", "3600", h))]).records.map((r) => r.hour);
+  assert.deepEqual(hours(["巳", "吉", "巳時", "國", "子"]), ["巳時", "吉時", "巳時", "國", "子時"]);
+});
+
+test("11d. 大小照設定的價錢猜；管理頁預覽、金額提醒都帶設定的價錢", () => {
+  const { records } = readRows([HEAD, row("H00101", "甲", "身體健康", "1800")]);
+  assert.deepEqual(guessSizes(records[0], {}, { big: 3600, small: 1800, jigai: 0 }), ["small"]);
+  const homes = groupHouseholds(records, [true], [["small"]]);
+  assert.equal(householdTotal(homes[0], { big: 3600, small: 1800, jigai: 0 }).total, 1800);
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  for (const m of view.matchAll(/(guessSizes|amountMismatch)\(([^()]*)\)/g)) assert.match(m[2], /sheetPrices/, `${m[0]} 要用設定的價錢`);
+});
+
+test("11e. sourceRows：要密碼；只回系統以外的分頁", () => {
+  const gs = loadScript();
+  const src = gs.book.insertSheet("工作表1");
+  src.appendRow(HEAD);
+  src.appendRow(row("H00101", "林秋月", "家運昌隆", "3600"));
+  gs.post({ action: "listHouseholds", password: "pw" }); // 讓系統分頁先建好
+  assert.deepEqual(gs.post({ action: "sourceRows", password: "nope" }), { ok: false, error: "password" });
+  const out = gs.post({ action: "sourceRows", password: "pw" });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.sheets.map((s) => s.name), ["工作表1"]);
+  assert.deepEqual(out.sheets[0].rows[1].slice(0, 2), ["H00101", "林秋月"]);
+});
+
+test("11f. 匯入時 uid 寫進家戶明細的最後一欄", () => {
+  const gs = loadScript();
+  const out = gs.post({
+    action: "importHouseholds",
+    password: "pw",
+    households: [{ hid: "H001", name: "甲", address: "某地", people: [{ uid: "H00101", name: "甲", birth: "", hour: "", zodiac: "", address: "某地", lamps: [{ name: "家運昌隆", size: "big" }], jigai: ["太歲"] }] }]
+  });
+  assert.equal(out.ok, true);
+  const lines = gs.sheets.get("家戶明細");
+  const header = lines.rows[0];
+  assert.equal(header.at(-1), "uid");
+  assert.deepEqual(lines.rows.slice(1).map((r) => r[header.length - 1]), ["H00101", "H00101"]);
+});
+
+test("11g. 管理頁有「從試算表讀入」；試用模式讀得到範例", async () => {
+  const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
+  assert.match(html, /<button[^>]*id="sheetImport"[^>]*>從試算表讀入<\/button>/);
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  assert.match(view, /\$\("sheetImport"\)\.addEventListener\("click"/);
+  const demo = createStore({ url: "", storage: null });
+  assert.deepEqual(await demo.sourceRows("nope"), { ok: false, error: "password" });
+  const out = await demo.sourceRows("1234");
+  const { records, error } = readRows(out.sheets[0].rows);
+  assert.equal(error, null);
+  assert.ok(records.every((r) => /^H\d{3}$/.test(r.hid)));
+  const live = createStore({ url: "https://example.test/exec", fetchFn: async (_u, init) => ({ json: async () => JSON.parse(init.body) }) });
+  assert.deepEqual(await live.sourceRows("pw"), { action: "sourceRows", password: "pw" });
+});
+
+test("11h. 管理頁沒有選 Excel 檔，也不載入讀 Excel 的工具", () => {
+  const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /type="file"|excelFile/);
+  assert.doesNotMatch(view, /excelFile|xlsx|XLSX/);
+});

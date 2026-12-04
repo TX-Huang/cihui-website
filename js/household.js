@@ -22,6 +22,7 @@ export const MAX_LINES = 60; // 一戶最多幾列（人×燈）
 
 // Excel 標題 → 欄位（標題裡的空白不算：「生 日」「地　址」也認得）
 const HEADERS = [
+  ["uid", /^uid$/i],
   ["hid", /^戶號$/],
   ["name", /姓名|名字|信眾|戶名/],
   ["birth", /生日|出生/],
@@ -61,6 +62,14 @@ export function findHeader(rows) {
   return null;
 }
 
+// uid（test/source-sheet.test.mjs 11a）：H00101 = 戶號 H001 + 第 01 個人。格式不對就原樣當戶號，匯入前 checkImport 會擋
+const UID_RE = /^H\d{5,}$/;
+export const hidOfUid = (uid) => (UID_RE.test(uid) ? uid.slice(0, -2) : uid);
+
+// 時辰只寫一個字（11c）：巳 → 巳時、吉 → 吉時；看不懂的照原樣
+const BRANCHES = "子丑寅卯辰巳午未申酉戌亥吉";
+export const fullHour = (h) => (h.length === 1 && BRANCHES.includes(h) ? `${h}時` : h);
+
 const splitItems = (v) =>
   text(v)
     .split(/[、,，;；\n]+/)
@@ -96,12 +105,14 @@ export function readRows(rows) {
     const continued = !name && last !== null;
     if (!name && !last) continue; // 第一筆就沒有名字：不知道是誰，跳過
     if (continued) name = last.name;
+    const uid = (get(row, "uid") || (continued ? last.uid : "")).toUpperCase();
     const record = {
       row: r + 1, // Excel 上看到的列號
-      hid: (get(row, "hid") || (continued ? last.hid : "")).toUpperCase(),
+      uid,
+      hid: uid ? hidOfUid(uid) : (get(row, "hid") || (continued ? last.hid : "")).toUpperCase(),
       name: name.slice(0, 40),
       birth: get(row, "birth") || (continued ? last.birth : ""),
-      hour: get(row, "hour") || (continued ? last.hour : ""),
+      hour: fullHour(get(row, "hour") || (continued ? last.hour : "")),
       zodiac: get(row, "zodiac") || (continued ? last.zodiac : ""),
       address: (get(row, "address") || (continued ? last.address : "")).slice(0, 120),
       lamps: lamps.map((t) => t.slice(0, 20)),
@@ -170,9 +181,9 @@ export function groupHouseholds(records, breaks, sizes) {
     // 戶名 = 第一位「人」（第一列常常是公司：LINE 訊息不要寫「○○公司 您好」）
     if (isCompany(home.name) && !isCompany(r.name)) home.name = r.name;
     if (!home.address && r.address) home.address = r.address;
-    let person = home.people.find((p) => p.name === r.name);
+    let person = home.people.find((p) => (r.uid ? p.uid === r.uid : p.name === r.name));
     if (!person) {
-      person = { name: r.name, birth: r.birth, hour: r.hour, zodiac: r.zodiac, address: r.address, lamps: [], jigai: [] };
+      person = { uid: r.uid ?? "", name: r.name, birth: r.birth, hour: r.hour, zodiac: r.zodiac, address: r.address, lamps: [], jigai: [] };
       home.people.push(person);
     }
     r.lamps.forEach((n, j) => person.lamps.push({ name: n, size: sizes?.[i]?.[j] ?? null }));
