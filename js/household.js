@@ -235,6 +235,21 @@ export function amountMismatch(record, sizes, prices = DEFAULT_PRICES) {
 }
 
 // 樞理從管理頁按「看」來的：回管理頁的網址（test/source-sheet.test.mjs 11k），練習模式也帶著
+// 回答可能亂序回來：只收最後一次問的，舊的晚到回 null（test/source-sheet.test.mjs 12e、docs/tla/AdminList.tla）
+export function latestOnly(ask) {
+  let last = 0;
+  return async (...args) => {
+    const mine = ++last;
+    try {
+      const out = await ask(...args);
+      return mine === last ? out : null;
+    } catch (err) {
+      if (mine === last) throw err;
+      return null; // 舊的出錯也不要：新的那個會說結果
+    }
+  };
+}
+
 export function adminBackLink(href) {
   const here = new URL(href);
   const demo = here.searchParams.get("demo") === "1" ? "?demo=1" : "";

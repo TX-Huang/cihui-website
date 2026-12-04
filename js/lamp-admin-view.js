@@ -1,7 +1,8 @@
 // 樞理的「光明燈各戶管理」（lamp-admin.html）：登入 → 從試算表讀入、檢查分戶 → 建立 → 每戶的連結、對帳。
 // 計算在 js/household.js，讀寫試算表在 js/lamp-store.js（tools/lamp-sheet.gs）。
 import { createStore } from "./lamp-store.js";
-import { sessionStore, rememberPassword, recallPassword, forgetPassword } from "./admin-session.js";
+import { sessionStore, rememberPassword, recallPassword, forgetPassword, rememberList, recallList } from "./admin-session.js";
+import { cleanCatalog } from "./lamp.js";
 import {
   readRows,
   guessBreaks,
@@ -23,11 +24,13 @@ import {
   SIZE_NAMES,
   STATUS,
   MAX_HOUSEHOLDS,
-  MAX_LINES
+  MAX_LINES,
+  latestOnly
 } from "./household.js";
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
+const askList = latestOnly((pw) => store.listHouseholds(pw));
 const session = sessionStore();
 const ERRORS = {
   password: "密碼不對。",
@@ -62,27 +65,41 @@ async function login(typed = $("adminPassword").value, remembered = false) {
   busy = true;
   $("adminLogin").disabled = true;
   say("loginMsg", "確認密碼中…");
+  // 只問試算表一次：列各戶同時檢查密碼、帶回名目和價錢；這個分頁記得上次的列表就先秀（test/source-sheet.test.mjs 12d）
+  const last = remembered ? recallList(session) : null;
+  if (last) {
+    enter(typed, last);
+    say("listMsg", "更新中…");
+  }
   try {
-    const out = await store.checkPassword(typed);
+    const out = await askList(typed);
+    if (out === null) return; // 後來又問了一次，等那個
     if (!out?.ok) {
-      if (remembered) forgetPassword(session);
+      if (remembered) logout();
       return say("loginMsg", remembered ? "請重新輸入密碼。" : ERRORS[out?.error] ?? "密碼不對。");
     }
-    password = typed;
     rememberPassword(session, typed);
-    $("adminLogout").hidden = false;
-    catalog = await store.loadCatalog().catch(() => catalog);
-    $("adminTools").hidden = false;
-    say("loginMsg", "已登入。");
-    await loadList();
-    // 從信眾頁按「← 回管理頁」回來（test/source-sheet.test.mjs 11k）
-    if (location.hash === "#list") showList();
+    if (!last) enter(typed, out);
+    applyList(out);
   } catch {
-    say("loginMsg", "連不上試算表，請稍後再試。");
+    say(last ? "listMsg" : "loginMsg", last ? "連不上試算表，現在看到的是上次讀的。" : "連不上試算表，請稍後再試。");
   } finally {
     busy = false;
     $("adminLogin").disabled = false;
   }
+}
+
+function enter(typed, list) {
+  password = typed;
+  $("adminLogout").hidden = false;
+  $("adminTools").hidden = false;
+  say("loginMsg", "已登入。");
+  applyList(list);
+  // 從信眾頁按「← 回管理頁」回來（test/source-sheet.test.mjs 11k）。
+  // 先秀上次的列表時頁面還沒載完，瀏覽器載完會把捲動拉回去：等 load 再捲
+  if (location.hash !== "#list") return;
+  if (document.readyState === "complete") showList();
+  else addEventListener("load", showList, { once: true });
 }
 
 function logout() {
@@ -100,20 +117,20 @@ async function pickSheet() {
   $("preview").hidden = true;
   say("importMsg", "從試算表讀取中…");
   try {
-    const out = await store.sourceRows(password);
+    // 同時讀各戶：對照哪些是新的、哪些要更新、哪些付過款不能改
+    const [out] = await Promise.all([store.sourceRows(password), loadList()]);
     if (!out?.ok) return say("importMsg", ERRORS[out?.error] ?? "讀不到試算表。");
     const found = out.sheets.map((s) => readRows(s.rows)).find((r) => !r.error);
     if (!found) return say("importMsg", "試算表裡找不到有「光明燈項目」和「地址」標題的分頁，或是沒有任何一盞燈。");
-    await showRecords(found.records, "試算表");
+    showRecords(found.records, "試算表");
   } catch {
     say("importMsg", "連不上試算表，請稍後再試。");
   }
 }
 
-async function showRecords(list, from) {
+function showRecords(list, from) {
   records = list;
   breaks = guessBreaks(records);
-  await loadList(); // 對照最新的各戶：哪些是新的、哪些要更新、哪些付過款不能改；也拿到設定裡的價錢
   sizes = records.map((r) => guessSizes(r, catalog, sheetPrices));
   say("importMsg", hasHids(records) ? `讀到 ${records.length} 列，照${from}的「戶號」分戶。請檢查燈的大小。` : `讀到 ${records.length} 列。這個檔案沒有「戶號」欄，系統先照地址猜分戶，請檢查。`);
   say("createMsg", "");
@@ -262,15 +279,24 @@ let sheetPrices = DEFAULT_PRICES; // 試算表「設定」裡的價錢（預覽�
 async function loadList() {
   say("listMsg", "讀取中…");
   try {
-    const out = await store.listHouseholds(password);
+    const out = await askList(password);
+    if (out === null) return;
     if (!out?.ok) return say("listMsg", ERRORS[out?.error] ?? "讀不到。");
-    listed = out.households;
-    sheetPrices = out.prices ?? DEFAULT_PRICES;
-    say("listMsg", "");
-    renderList();
+    applyList(out);
   } catch {
     say("listMsg", "讀不到，請稍後再按「重新整理」。");
   }
+}
+
+// out：listHouseholds 的回答（或這個分頁記得的上一次）
+function applyList(out) {
+  listed = out.households;
+  sheetPrices = out.prices ?? DEFAULT_PRICES;
+  if (out.catalog) catalog = cleanCatalog(out.catalog);
+  else store.loadCatalog().then((c) => (catalog = c)).catch(() => {}); // 試算表的程式還是舊版：名目另外讀
+  rememberList(session, out);
+  say("listMsg", "");
+  renderList();
 }
 
 async function copyText(text, msgId) {

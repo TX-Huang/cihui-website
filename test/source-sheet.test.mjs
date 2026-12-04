@@ -168,5 +168,94 @@ test("11k. 信眾頁：樞理才看得到回管理頁；預覽時不能替信眾
   assert.match(view, /\$\("confirmBtn"\)\.disabled = previewing/);
   assert.match(view, /\$\("reportBtn"\)\.disabled = !ready \|\| previewing/);
   const admin = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
-  assert.match(admin, /location\.hash === "#list"/);
+  assert.match(admin, /location\.hash !== "#list"/);
+  assert.match(admin, /addEventListener\("load", showList, \{ once: true \}\)/, "頁面載完才捲，不然會被拉回最上面");
+});
+
+// 12. 2026-12-04 使用者：「讀密碼和讀各戶連結與付款的速度都很慢」，選了做法 A。
+//     量過：試算表每來回一次約 1～2.5 秒；登入時排隊問了三次（密碼 → 燈的名目 → 各戶）。
+//     業界：Google 的 Apps Script 建議「少呼叫、一次拿多一點、常用的先存起來」
+//     （https://developers.google.com/apps-script/guides/support/best-practices）。
+// 規格：
+//   a. 試算表 listHouseholds 順便回燈的名目（catalog: { big, small }），而且不去檢查「狀態」欄的下拉選單（那是寫的時候才做）。
+//   b. 試用模式的 listHouseholds 也回 catalog 和 prices。
+//   c. 管理頁記住上次的各戶列表到分頁關掉為止（跟密碼一樣放 sessionStorage）；登出一起清掉。
+//   d. 管理頁登入只問試算表一次（listHouseholds 同時檢查密碼）；這個分頁記得上次的列表就先秀出來，再在背景拿最新的；
+//      從試算表讀入時，讀來源和讀各戶同時問。
+test("12a. 試算表：列各戶順便給燈的名目、不檢查下拉選單", () => {
+  const { post, book } = loadScript();
+  book.insertSheet("燈的名目").appendRow(["大燈", "小燈"]);
+  book.getSheetByName("燈的名目").appendRow(["家運昌隆", "身體健康"]);
+  const homes = book.insertSheet("家戶");
+  const range = homes.getRange.bind(homes);
+  homes.getRange = (...a) => ({ ...range(...a), getDataValidation: () => { throw new Error("列表時檢查了下拉選單"); } });
+  const out = post({ action: "listHouseholds", password: "pw" });
+  assert.equal(out.ok, true, out.error);
+  assert.deepEqual(out.catalog, { big: ["家運昌隆"], small: ["身體健康"] });
+  assert.equal(post({ action: "listHouseholds", password: "錯" }).error, "password");
+});
+
+test("12b. 試用模式：列各戶也給燈的名目和價錢", async () => {
+  const store = createStore({ url: "", storage: null });
+  const out = await store.listHouseholds("1234");
+  assert.equal(out.ok, true);
+  assert.ok(out.catalog.big.length > 0);
+  assert.equal(out.prices.big, 3600);
+});
+
+test("12c. 記住上次的各戶列表，登出一起清掉", async () => {
+  const { rememberPassword, rememberList, recallList, forgetPassword } = await import("../js/admin-session.js");
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+  assert.equal(recallList(storage), null);
+  rememberPassword(storage, "pw");
+  rememberList(storage, { households: [{ id: "abc" }], prices: { big: 3600 }, catalog: { big: [], small: [] } });
+  assert.deepEqual(recallList(storage).households, [{ id: "abc" }]);
+  storage.setItem("cihui-lamp-admin-list", "{壞掉");
+  assert.equal(recallList(storage), null, "壞掉的當作沒有");
+  rememberList(storage, { households: [] });
+  forgetPassword(storage);
+  assert.equal(box.size, 0);
+  assert.equal(recallList(null), null);
+});
+
+test("12d. 管理頁：登入只問一次、先秀上次的、讀入時同時問", () => {
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  const login = view.match(/async function login[\s\S]*?\n}/)?.[0] ?? "";
+  assert.doesNotMatch(login, /checkPassword|await store\.loadCatalog/, "登入不再另外問密碼、名目");
+  assert.match(login, /askList\(typed\)/);
+  assert.match(login, /recallList\(session\)/, "先秀上次的列表");
+  const pick = view.match(/async function pickSheet[\s\S]*?\n}/)?.[0] ?? "";
+  assert.match(pick, /Promise\.all\(\[store\.sourceRows\(password\), loadList\(\)\]\)/);
+  const apply = view.match(/function applyList[\s\S]*?\n}/)?.[0] ?? "";
+  assert.match(apply, /rememberList\(session, out\)/);
+  assert.match(view.match(/async function loadList[\s\S]*?\n}/)?.[0] ?? "", /applyList\(out\)/);
+});
+// 12e. 2026-12-04 使用者要照 CLAUDE.md 4b 跑 TLA+：先秀上次的、背景再拿，加上按鈕後重讀，回答可能亂序回來。
+//      承諾：只畫最後一次問的回答，舊的回答晚到也不蓋掉新的（模型 docs/tla/AdminList.tla，舊版 AdminList-buggy.cfg 找得到反例）。
+test("12e. 各戶列表：只收最後一次問的回答", async () => {
+  const { latestOnly } = await import("../js/household.js");
+  const gates = [];
+  const ask = latestOnly((n) => new Promise((done) => gates.push(() => done({ ok: true, n }))));
+  const first = ask(1);
+  const second = ask(2);
+  gates[1]();
+  assert.deepEqual(await second, { ok: true, n: 2 });
+  gates[0]();
+  assert.equal(await first, null, "舊的晚到：不要");
+  const bad = latestOnly(async () => {
+    throw new Error("網路");
+  });
+  await assert.rejects(bad(), /網路/, "最新的出錯照樣丟出去");
+  const fails = [];
+  const flaky = latestOnly((n) => new Promise((done, fail) => fails.push([() => done(n), () => fail(new Error("網路"))])));
+  const old = flaky(1);
+  const fresh = flaky(2);
+  fails[1][0]();
+  fails[0][1]();
+  assert.equal(await old, null, "舊的出錯：不要（不然會顯示連不上）");
+  assert.equal(await fresh, 2);
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  assert.match(view, /const askList = latestOnly\(\(pw\) => store\.listHouseholds\(pw\)\)/);
+  assert.doesNotMatch(view, /await store\.listHouseholds/, "列表都經過 askList");
 });

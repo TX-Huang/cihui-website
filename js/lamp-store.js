@@ -141,7 +141,7 @@ function demoHouseholds(storage, login) {
     },
     async listHouseholds(password) {
       const ok = login(password);
-      return ok.ok ? { ok: true, households: all().map(summary) } : ok;
+      return ok.ok ? { ok: true, households: all().map(summary), prices: DEMO_SETTINGS.prices, catalog: cleanCatalog(DEMO_CATALOG) } : ok;
     },
     // seen：樞理畫面上寫的金額（跟現在的不一樣就不記）
     markPaid: async (password, id, paid, seen) => guarded(password, id, paid ? (h) => afterReceive(h, seen) : afterUnreceive),

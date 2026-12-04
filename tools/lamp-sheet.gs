@@ -565,15 +565,16 @@ function deleteRowNumbers(sheet, rows) {
   }
 }
 
-// 樞理看全部的戶（要密碼）
+// 樞理看全部的戶（要密碼）。管理頁登入只問這一次，所以順便給燈的名目（test/source-sheet.test.mjs 12a）。
+// 用 tab 不用 homesSheet：下拉選單整欄檢查很慢，寫入的時候才做
 function listHouseholds(data) {
   return locked(() => {
     const problem = passwordProblem(data.password);
     if (problem) return answer({ ok: false, error: problem });
-    const sheet = homesSheet();
+    const sheet = tab(HOMES, HOME_HEADER);
     const last = sheet.getLastRow();
     const rows = last > 1 ? sheet.getRange(2, 1, last - 1, HOME_HEADER.length).getDisplayValues() : [];
-    return answer({ ok: true, households: rows.map(homeFromValues).filter((h) => h.id), prices: prices(readSettings()) });
+    return answer({ ok: true, households: rows.map(homeFromValues).filter((h) => h.id), prices: prices(readSettings()), catalog: readNames() });
   });
 }
 
