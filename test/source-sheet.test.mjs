@@ -10,6 +10,8 @@
 //   f. 匯入時 uid 寫進「家戶明細」最後一欄「uid」。
 //   g. 管理頁有「從試算表讀入」按鈕；試用模式也讀得到一份範例。
 //   h. 2026-12-04 使用者：「選擇檔案可以拿掉了」——管理頁不再有選 Excel 檔，也不再載入讀 Excel 的工具。
+//   i. 2026-12-04 使用者：「燈的名目就在光明燈項目那欄」「現在沒有要給信眾選項了，所以不需要給他們登記」「大燈固定3600 小燈固定1800」：
+//      價錢寫死 3600／1800（網頁和試算表都是），「設定」不再有大燈價錢、小燈價錢（有也不看）；管理頁不再連到做登記連結的頁。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -109,4 +111,19 @@ test("11h. 管理頁沒有選 Excel 檔，也不載入讀 Excel 的工具", () =
   const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
   assert.doesNotMatch(html, /type="file"|excelFile/);
   assert.doesNotMatch(view, /excelFile|xlsx|XLSX/);
+});
+
+test("11i. 大燈固定 3600、小燈固定 1800：網頁和試算表一樣，設定裡的價錢不看", async () => {
+  const { DEFAULT_PRICES } = await import("../js/household.js");
+  assert.deepEqual([DEFAULT_PRICES.big, DEFAULT_PRICES.small], [3600, 1800]);
+  const gs = loadScript();
+  gs.sheets.get("設定").appendRow(["小燈價錢", "1200"]);
+  const out = gs.post({ action: "listHouseholds", password: "pw" });
+  assert.deepEqual([out.prices.big, out.prices.small], [3600, 1800]);
+  const names = gs.sheets.get("設定").rows.map((r) => r[0]);
+  assert.ok(!names.includes("大燈價錢"), "不再自動補大燈價錢");
+  const made = gs.post({ action: "importHouseholds", password: "pw", households: [{ hid: "H001", name: "甲", address: "", people: [{ name: "甲", lamps: [{ name: "家運昌隆", size: "big" }, { name: "身體健康", size: "small" }], jigai: [] }] }] });
+  assert.equal(gs.post({ action: "listHouseholds", password: "pw" }).households.find((h) => h.id === made.made[0].id).total, 5400);
+  const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /lamp-link\.html/, "管理頁不再連到做登記連結的頁");
 });

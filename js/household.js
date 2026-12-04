@@ -10,10 +10,12 @@
 // 2026-11-26 拿到實際資料以後：
 // - 戶號（使用者：「用 H001」）：一戶一個、永遠不改、不重複用，新的一戶往後加。Excel 有「戶號」欄就照戶號分戶（不用猜）。
 //   戶號只給樞理用；信眾的連結還是另外一串亂碼（H001 太好猜）。
-// - 價錢：「確認是 3600 = 大燈、1200 = 小燈」。同一個名目（例如身體健康）有時大有時小 → 大小照每一列的「金額」，不照名目。
+// - 價錢：大燈 3600、小燈 1800（2026-12-04 改；之前說過 1200）。同一個名目（例如身體健康）有時大有時小 → 大小照每一列的「金額」，不照名目。
 // - 實際的 Excel 第一欄是「輔助A」（名字＋數字），名字在後面那個沒有標題的欄。
 
-export const DEFAULT_PRICES = { big: 3600, small: 1200, jigai: 0 }; // jigai 0：祭改另計（不算進這次的錢）
+// 大燈、小燈的價錢寫死（使用者 2026-12-04：「大燈固定3600 小燈固定1800」，test/source-sheet.test.mjs 11i）；
+// jigai 0：祭改另計（不算進這次的錢），祭改價錢還是看試算表「設定」
+export const DEFAULT_PRICES = { big: 3600, small: 1800, jigai: 0 };
 export const HID_RE = /^H\d{3,}$/; // 戶號：H001、H002…
 export const CARD_FEE_RATE = 0.028; // 信用卡：金流頁面上加 2.8%
 export const SIZE_NAMES = { big: "大燈", small: "小燈" };
@@ -147,7 +149,7 @@ export function guessBreaks(records) {
   });
 }
 
-// 這盞燈是大燈還是小燈：先看 Excel 的金額（3600 大、1200 小；實際資料同一個名目有大有小）；
+// 這盞燈是大燈還是小燈：先看 Excel 的金額（3600 大、1800 小；實際資料同一個名目有大有小）；
 // 沒寫金額 → 照燈的名目；都不知道：null（樞理要選）
 export function guessSize(lampName, amount, catalog, prices = DEFAULT_PRICES) {
   if (amount === prices.big) return "big";
