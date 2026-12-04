@@ -2,11 +2,15 @@
 // 待確認：看全家的資料和金額 →「資料正確，我同意」→ 已確認：選付款方式（轉帳：複製帳號、填末五碼；信用卡：之後接綠界）
 // → 已回報付款：等樞理對帳 → 已付款。計算在 js/household.js，讀寫試算表在 js/lamp-store.js。
 import { createStore } from "./lamp-store.js";
-import { readHouseholdHash, personLines, cardAmount, cleanLast5, money, STATUS, CARD_FEE_RATE, amountDue, refundDue } from "./household.js";
+import { sessionStore, recallPassword } from "./admin-session.js";
+import { readHouseholdHash, personLines, cardAmount, cleanLast5, money, STATUS, CARD_FEE_RATE, amountDue, refundDue, adminBackLink } from "./household.js";
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
 const id = readHouseholdHash(location.hash);
+// 這個分頁登入過管理頁（test/source-sheet.test.mjs 11k）：樞理在預覽，不替信眾按同意、回報（練習模式照常能按）
+const fromAdmin = !!recallPassword(sessionStore());
+const previewing = fromAdmin && !store.demo;
 let home = null;
 let settings = null;
 let busy = false;
@@ -56,7 +60,7 @@ function renderPay(total) {
   say("bankHolder", b.holder || "—");
   say("payAmount", money(total));
   $("copyAccount").disabled = !ready;
-  $("reportBtn").disabled = !ready;
+  $("reportBtn").disabled = !ready || previewing;
   const fee = Number.isFinite(settings.prices.cardFee) ? settings.prices.cardFee : CARD_FEE_RATE;
   say("cardFee", `${Math.round(fee * 1000) / 10}%`);
   say("cardAmount", money(cardAmount(total, fee)));
@@ -86,6 +90,7 @@ function render() {
   const s = home.status;
   $("checkStep").hidden = false;
   $("confirmBox").hidden = s !== STATUS.pending;
+  $("confirmBtn").disabled = previewing;
   $("confirmedNote").hidden = s === STATUS.pending;
   $("payStep").hidden = s !== STATUS.confirmed;
   $("afterStep").hidden = ![STATUS.reported, STATUS.paid, STATUS.refund].includes(s);
@@ -133,7 +138,7 @@ async function act(button, work, msgId) {
     return false;
   } finally {
     busy = false;
-    button.disabled = false;
+    button.disabled = previewing;
   }
 }
 
@@ -159,6 +164,8 @@ async function report() {
 
 async function start() {
   $("lampDemo").hidden = !store.demo;
+  $("adminBar").hidden = !fromAdmin;
+  $("adminBack").href = adminBackLink(location.href);
   if (!id) return say("loadMsg", "這個連結不完整，請再跟樞理要一次。");
   try {
     const out = await store.loadHousehold(id);

@@ -74,7 +74,9 @@ async function login(typed = $("adminPassword").value, remembered = false) {
     catalog = await store.loadCatalog().catch(() => catalog);
     $("adminTools").hidden = false;
     say("loginMsg", "已登入。");
-    loadList();
+    await loadList();
+    // 從信眾頁按「← 回管理頁」回來（test/source-sheet.test.mjs 11k）
+    if (location.hash === "#list") showList();
   } catch {
     say("loginMsg", "連不上試算表，請稍後再試。");
   } finally {

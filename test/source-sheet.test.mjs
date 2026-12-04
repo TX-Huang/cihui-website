@@ -151,3 +151,22 @@ test("11j. 建立按鈕黏在畫面底部；建立後捲到各戶連結與付款
   assert.match(show, /scrollIntoView\(/);
   assert.match(show, /focus\(\{ preventScroll: true \}\)/);
 });
+
+// 11k. 2026-12-04 使用者：「從管理頁面去看信眾頁面時，沒按鈕回去管理頁面」「使用動線你需要檢查一下」
+//   - 信眾頁：這個分頁登入過管理頁（記住的密碼還在）才出現「樞理預覽」條和「← 回管理頁」；信眾自己打開看不到。
+//   - 回管理頁的網址：同一個資料夾的 lamp-admin.html#list，練習模式（?demo=1）也帶著。
+//   - 管理頁網址有 #list：自動登入後捲到「各戶連結與付款」。
+//   - 樞理預覽時，「資料正確，我同意」和「我已轉帳」不能按（不然樞理會幫信眾同意、回報）；練習模式照常能按。
+test("11k. 信眾頁：樞理才看得到回管理頁；預覽時不能替信眾按", async () => {
+  const { adminBackLink } = await import("../js/household.js");
+  assert.equal(adminBackLink("https://x.test/cihui/household.html#h=abc"), "https://x.test/cihui/lamp-admin.html#list");
+  assert.equal(adminBackLink("https://x.test/cihui/household.html?demo=1#h=abc"), "https://x.test/cihui/lamp-admin.html?demo=1#list");
+  const html = readFileSync(new URL("../household.html", import.meta.url), "utf8");
+  assert.match(html, /<p class="hh-admin-bar" id="adminBar" hidden>[\s\S]*?<a id="adminBack"[^>]*>← 回管理頁<\/a>[\s\S]*?<\/p>/);
+  const view = readFileSync(new URL("../js/household-view.js", import.meta.url), "utf8");
+  assert.match(view, /recallPassword\(sessionStore\(\)\)/, "只看這個分頁記住的密碼");
+  assert.match(view, /\$\("confirmBtn"\)\.disabled = previewing/);
+  assert.match(view, /\$\("reportBtn"\)\.disabled = !ready \|\| previewing/);
+  const admin = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  assert.match(admin, /location\.hash === "#list"/);
+});

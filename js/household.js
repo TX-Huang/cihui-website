@@ -234,6 +234,13 @@ export function amountMismatch(record, sizes, prices = DEFAULT_PRICES) {
   return counted === record.amount ? null : { excel: record.amount, counted };
 }
 
+// 樞理從管理頁按「看」來的：回管理頁的網址（test/source-sheet.test.mjs 11k），練習模式也帶著
+export function adminBackLink(href) {
+  const here = new URL(href);
+  const demo = here.searchParams.get("demo") === "1" ? "?demo=1" : "";
+  return new URL(`lamp-admin.html${demo}#list`, here).href;
+}
+
 // 信用卡：金流頁面上加 2.8%（四捨五入到元）
 export const cardAmount = (total, rate = CARD_FEE_RATE) => Math.round(total * (1 + rate));
 
