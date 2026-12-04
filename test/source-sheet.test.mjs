@@ -127,3 +127,27 @@ test("11i. 大燈固定 3600、小燈固定 1800：網頁和試算表一樣，�
   const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /lamp-link\.html/, "管理頁不再連到做登記連結的頁");
 });
+
+// 11j. 2026-12-04 使用者：「名單很長的話，這個按鈕要滑到最下面才能點」「建立後，我也希望他直接跳到各戶連結與付款那邊」
+//   - 預覽出現時，「建立各戶的登記資料」黏在畫面底部（position: sticky; bottom: 0），名單多長都看得到；錯誤訊息跟著按鈕。
+//   - 建立成功：畫面捲到「各戶連結與付款」標題（不被上面的選單蓋住），鍵盤焦點也到那裡；
+//     系統設定「減少動態」就直接跳、不滑（使用者：動畫要優雅不躁動）。
+test("11j. 建立按鈕黏在畫面底部；建立後捲到各戶連結與付款", () => {
+  const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../pages.css", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  const bar = html.match(/<div class="hh-actions">[\s\S]*?<\/div>/)?.[0] ?? "";
+  assert.match(bar, /id="createMsg"/);
+  assert.match(bar, /id="createBtn"/);
+  const rule = css.match(/\.hh-actions\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(rule, /position:\s*sticky/);
+  assert.match(rule, /bottom:\s*0/);
+  assert.match(html, /<h2 id="listTitle" tabindex="-1">各戶連結與付款<\/h2>/);
+  assert.match(css, /#listTitle\s*\{[^}]*scroll-margin-top/);
+  const create = view.match(/async function createHomes[\s\S]*?\n}/)?.[0] ?? "";
+  assert.match(create, /showList\(\)/, "建立成功後捲過去");
+  const show = view.match(/function showList[\s\S]*?\n}/)?.[0] ?? "";
+  assert.match(show, /prefers-reduced-motion/);
+  assert.match(show, /scrollIntoView\(/);
+  assert.match(show, /focus\(\{ preventScroll: true \}\)/);
+});

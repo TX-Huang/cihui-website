@@ -237,12 +237,20 @@ async function createHomes() {
     say("importMsg", importResult(out, plan));
     $("preview").hidden = true;
     await loadList();
+    showList();
   } catch {
     say("createMsg", "沒有建好（可能是網路不穩）。請先按下面的「重新整理」看看有沒有建好，沒有再按一次。");
   } finally {
     busy = false;
     $("createBtn").disabled = false;
   }
+}
+
+// 建立好了：捲到「各戶連結與付款」（test/source-sheet.test.mjs 11j）
+function showList() {
+  const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  $("listTitle").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  $("listTitle").focus({ preventScroll: true });
 }
 
 // ── 各戶連結和付款 ──

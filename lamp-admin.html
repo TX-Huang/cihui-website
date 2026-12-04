@@ -64,14 +64,16 @@
             <div id="preview" hidden>
               <p class="lamp-suggest-title" id="previewSummary"></p>
               <div id="previewList"></div>
-              <p class="lamp-msg" id="createMsg" role="alert"></p>
-              <button class="lamp-btn" id="createBtn" type="button">建立各戶的登記資料</button>
+              <div class="hh-actions">
+                <p class="lamp-msg" id="createMsg" role="alert"></p>
+                <button class="lamp-btn" id="createBtn" type="button">建立各戶的登記資料</button>
+              </div>
             </div>
           </section>
 
           <!-- 2. 各戶連結和付款狀態 -->
           <section>
-            <h2>各戶連結與付款</h2>
+            <h2 id="listTitle" tabindex="-1">各戶連結與付款</h2>
             <div class="lamp-hour-row">
               <select class="lamp-input" id="statusFilter" aria-label="只看哪種狀態">
                 <option value="">全部</option>
