@@ -4,6 +4,7 @@
 import { EVENTS, eventRows } from "./events.js";
 import { DEITIES } from "./deities.js";
 import { deityCards, yearTimeline } from "./page-parts.js";
+import { loadAlbums, DOJO_ALBUM_ID } from "./gallery.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -80,7 +81,28 @@ function renderYear(fig) {
   });
 }
 
+// 道場照片（about.html）：相簿裡 id 是 dojo 的那本（docs/asset-admin.md E5）；還沒有照片就留著「待填」
+async function renderDojoPhotos(box) {
+  const dojo = (await loadAlbums()).find((a) => a.id === DOJO_ALBUM_ID);
+  if (!dojo) return;
+  const grid = el("div", "dojo-grid");
+  for (const p of dojo.photos) {
+    const a = el("a", "dojo-photo");
+    a.href = "gallery.html";
+    const img = el("img");
+    img.src = p.thumb;
+    img.alt = p.alt || dojo.title;
+    img.loading = "lazy";
+    img.width = Math.round((p.w * 480) / p.h);
+    img.height = 480;
+    a.append(img);
+    grid.append(a);
+  }
+  box.replaceChildren(grid);
+}
+
 for (const [id, render] of [
+  ["dojoPhotos", (box) => renderDojoPhotos(box).catch((err) => console.error("道場照片沒有排出來：", err))],
   ["deityCards", renderCards],
   ["eventList", renderEvents],
   ["yearline", renderYear]
@@ -90,6 +112,6 @@ for (const [id, render] of [
   try {
     render(box);
   } catch (err) {
-    console.error(`${id} 沒有排出來：`, err);
+    console.error("%s 沒有排出來：", id, err);
   }
 }

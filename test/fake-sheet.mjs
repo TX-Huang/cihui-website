@@ -76,7 +76,19 @@ export class FakeSheet {
   }
 }
 
-export function loadScript() {
+// Apps Script 的 Utilities.base64Decode 回傳「有正負號的位元組」陣列（-128～127），這裡照做，腳本才會被測到
+const signed = (buf) => Array.from(new Int8Array(buf.buffer, buf.byteOffset, buf.length));
+const unsigned = (bytes) => Buffer.from(Uint8Array.from(bytes, (b) => b & 255));
+const utilities = {
+  getUuid: () => globalThis.crypto.randomUUID(),
+  Charset: { UTF_8: "UTF-8" },
+  base64Decode: (text) => signed(Buffer.from(String(text), "base64")),
+  base64Encode: (data) => (typeof data === "string" ? Buffer.from(data, "utf8") : unsigned(data)).toString("base64"),
+  newBlob: (bytes) => ({ getDataAsString: () => unsigned(bytes).toString("utf8") })
+};
+
+// github：test/fake-github.mjs 的 FakeGitHub；有給才載入 tools/asset-sheet.gs（素材後台）
+export function loadScript({ github = null, assetPassword = "apw", token = github?.token } = {}) {
   const sheets = new Map();
   const book = {
     getSheetByName: (n) => sheets.get(n) ?? null,
@@ -99,10 +111,14 @@ export function loadScript() {
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text) => ({ setMimeType: () => ({ text }) }) },
-    Utilities: { getUuid: () => globalThis.crypto.randomUUID() }
+    Utilities: utilities,
+    UrlFetchApp: { fetch: (url, opts) => github.fetch(url, opts) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === "GITHUB_TOKEN" ? token ?? null : null) }) }
   });
   vm.runInContext(readFileSync(new URL("../tools/lamp-sheet.gs", import.meta.url), "utf8"), ctx);
+  if (github) vm.runInContext(readFileSync(new URL("../tools/asset-sheet.gs", import.meta.url), "utf8"), ctx);
   book.insertSheet("設定").appendRow(["密碼", "pw"]);
+  if (github && assetPassword) book.getSheetByName("設定").appendRow(["素材密碼", assetPassword]);
   const call = (out) => JSON.parse(out.text);
   return {
     sheets,

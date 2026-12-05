@@ -1,10 +1,30 @@
 {
   "models": [
     {
-      "files": ["js/lamp-admin-view.js", "js/household.js", "js/admin-session.js"],
+      "files": [
+        "js/lamp-admin-view.js",
+        "js/household.js",
+        "js/admin-session.js"
+      ],
       "spec": "docs/tla/AdminList.tla",
-      "pass": ["docs/tla/AdminList.cfg"],
-      "fail": ["docs/tla/AdminList-buggy.cfg"]
+      "pass": [
+        "docs/tla/AdminList.cfg"
+      ],
+      "fail": [
+        "docs/tla/AdminList-buggy.cfg"
+      ]
+    },
+    {
+      "files": [
+        "tools/asset-sheet.gs"
+      ],
+      "spec": "docs/tla/AssetCommit.tla",
+      "pass": [
+        "docs/tla/AssetCommit.cfg"
+      ],
+      "fail": [
+        "docs/tla/AssetCommit-buggy.cfg"
+      ]
     }
   ],
   "exempt": {}

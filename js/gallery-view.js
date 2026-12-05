@@ -1,7 +1,7 @@
-// 相簿畫卷（gallery.html）：照片清單在 js/gallery.js，排版在 js/scroll.js，這裡把它們放進網頁。
+// 相簿畫卷（gallery.html）：照片清單在 assets/gallery/albums.json（js/gallery.js 讀），排版在 js/scroll.js，這裡把它們放進網頁。
 // 電腦：橫向手卷，從右往左看（一打開就在最右邊，滾輪往下＝往左捲）。
 // 手機：直立掛軸，從上往下看。點照片放大看。
-import { ALBUMS } from "./gallery.js";
+import { loadAlbums } from "./gallery.js";
 import { scrollLayout, stepIndex, wheelPixels } from "./scroll.js";
 
 const $ = (id) => document.getElementById(id);
@@ -142,8 +142,9 @@ viewer.addEventListener("touchend", (e) => {
   if (Math.abs(dx) > 40) show(stepIndex(current, flat.length, dx > 0 ? 1 : -1));
 });
 
-let currentAlbums = ALBUMS;
+let currentAlbums = [];
 render(currentAlbums);
+loadAlbums().then((albums) => render((currentAlbums = albums)));
 // 紙的寬度跟上次排版時不一樣（轉手機方向、捲軸出現或消失、調整視窗）就重排：紙、軸、照片要用同一個寬度
 new ResizeObserver(() => {
   if (paper.offsetWidth !== laidOutWidth) render(currentAlbums);

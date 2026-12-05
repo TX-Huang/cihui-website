@@ -146,6 +146,8 @@ function doPost(e) {
   if (action === "voidAll") return voidAll(data);
   if (action === "refundHousehold") return refundHousehold(data);
   if (action === "sourceRows") return sourceRows(data);
+  const asset = typeof assetAction === "function" ? assetAction(data) : null; // 素材後台（tools/asset-sheet.gs）
+  if (asset) return asset;
   return answer({ ok: false, error: "unknown" });
 }
 
@@ -240,7 +242,8 @@ const SETTING_DEFAULTS = [
   ["帳號", ""],
   ["戶名", ""],
   ["信用卡手續費", "2.8%"],
-  ["收款條碼圖片網址", ""]
+  ["收款條碼圖片網址", ""],
+  ["素材密碼", ""] // 素材後台（tools/asset-sheet.gs）用，跟上面的密碼分開
 ];
 
 function readSettings() {

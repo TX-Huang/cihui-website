@@ -1,6 +1,23 @@
-// 相簿的照片清單。由 tools/prep_gallery.py 產生，不要手改：
-//   1. 照片放進 assets/raw/gallery/<資料夾>/（一場活動一個資料夾）
-//   2. 資料夾裡放一個 album.json：{"title": "瑤池金母聖誕", "date": "農曆七月十八", "order": 1}
-//   3. 跑 python -I tools/prep_gallery.py
-// 每本相簿：{ title, date, photos: [{ src, thumb, w, h, alt }] }
-export const ALBUMS = [];
+// 相簿的照片清單在 assets/gallery/albums.json，由素材管理後台（asset-admin.html → tools/asset-sheet.gs）寫。
+// 每本相簿：{ id, title, date, photos: [{ src, thumb, w, h, alt }] }（規格 docs/asset-admin.md E1）
+export const ALBUMS_URL = "assets/gallery/albums.json";
+export const DOJO_ALBUM_ID = "dojo";
+
+// 沒照片的相簿不排；欄位不對的照片跳過（壞一張不會整本不見）
+export function visibleAlbums(list) {
+  if (!Array.isArray(list)) return [];
+  const okPhoto = (p) => p && typeof p.src === "string" && typeof p.thumb === "string" && p.w > 0 && p.h > 0;
+  return list
+    .map((a) => ({ id: String(a?.id ?? ""), title: String(a?.title ?? ""), date: String(a?.date ?? ""), photos: (Array.isArray(a?.photos) ? a.photos : []).filter(okPhoto) }))
+    .filter((a) => a.photos.length);
+}
+
+// 後台換了以後要馬上看得到：不用瀏覽器存著的舊清單
+export async function loadAlbums(fetchFn = globalThis.fetch?.bind(globalThis)) {
+  try {
+    const res = await fetchFn(ALBUMS_URL, { cache: "no-cache" });
+    return res.ok ? visibleAlbums(await res.json()) : [];
+  } catch {
+    return [];
+  }
+}

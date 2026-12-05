@@ -1927,3 +1927,141 @@ footer .credit {
     display: none;
   }
 }
+
+/* 關於道場：道場照片（相簿 dojo 那本，js/page.js） */
+.dojo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dojo-photo img {
+  display: block;
+  height: 180px;
+  width: auto;
+  border-radius: 6px;
+  object-fit: cover;
+}
+@media (max-width: 720px) {
+  .dojo-photo img {
+    height: 120px;
+  }
+}
+
+/* 素材管理（asset-admin.html，js/asset-admin-view.js） */
+.asset-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+.asset-tab {
+  font: inherit;
+  padding: 8px 20px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.asset-tab[aria-selected="true"] {
+  opacity: 1;
+  font-weight: 600;
+}
+.asset-status.bad,
+.asset-warn {
+  color: #a33;
+}
+.asset-group h3 {
+  margin: 24px 0 8px;
+}
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.6);
+}
+.asset-pic {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #eee;
+}
+/* 去背的圖：用棋盤格當底，看得出哪裡是透明的 */
+.checker {
+  background-color: #fff;
+  background-image: conic-gradient(#ddd 25%, #fff 0 50%, #ddd 0 75%, #fff 0);
+  background-size: 16px 16px;
+}
+.asset-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.asset-hint {
+  color: #8a6d1f;
+}
+.asset-new-album,
+.asset-album {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+.asset-album-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.asset-album-head .lamp-input {
+  width: auto;
+  flex: 1 1 160px;
+}
+.asset-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.asset-photo {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.asset-photo img {
+  height: 96px;
+  width: auto;
+  border-radius: 4px;
+}
+.asset-compare {
+  max-width: min(900px, 92vw);
+  border: none;
+  border-radius: 12px;
+  padding: 24px;
+}
+.asset-compare-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.asset-compare-pair figure {
+  margin: 0;
+  text-align: center;
+}
+.asset-compare-pair img {
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 4px;
+}

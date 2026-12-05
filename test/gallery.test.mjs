@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { scrollLayout, stepIndex, wheelPixels } from "../js/scroll.js";
-import { ALBUMS } from "../js/gallery.js";
+import { visibleAlbums } from "../js/gallery.js";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const photo = (w, h) => ({ src: "x.webp", thumb: "x-t.webp", w, h, alt: "" });
@@ -79,7 +79,7 @@ test("the page: unrolls slowly once, not at all with reduced motion; a 待填 no
   assert.match(reduced, /\.scroll-paper[^{]*\{[^}]*animation:\s*none/, "reduced motion: already open");
   const html = read("gallery.html");
   assert.match(html, /<div class="todo[^"]*"[^>]*>[\s\S]*?待填[\s\S]*?<\/div>/, "a 待填 note");
-  assert.ok(Array.isArray(ALBUMS));
+  assert.deepEqual(visibleAlbums([{ id: "a", title: "空的", photos: [] }]), [], "沒照片的相簿不排");
   assert.match(html, /<dialog[^>]*class="viewer"/, "a photo viewer");
 });
 
