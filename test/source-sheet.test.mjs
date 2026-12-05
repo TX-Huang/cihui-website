@@ -221,6 +221,9 @@ test("13f. LINE 問候訊息：使用者指定的文字，最後是短網址", a
   assert.equal(lineShare(url), `https://line.me/R/msg/text/?${encodeURIComponent(want)}`);
   const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
   assert.match(view, /lineShare\(url\)/);
+  // 使用者截圖：訊息最後多一行「https://tx-huang.github.io/」＝瀏覽器送給 LINE 的來源網址（只有網域），LINE 把它接在後面。
+  // LINE 按鈕不送來源網址（noreferrer）
+  assert.match(view, /href: lineShare\(url\), target: "_blank", rel: "noopener noreferrer"/);
 });
 
 test("13b. 試算表公式錯誤當空白", () => {
