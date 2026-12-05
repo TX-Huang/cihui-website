@@ -198,13 +198,17 @@ test("13e. 貼連結的預覽：標題、小字、圖", () => {
   const image = "https://tx-huang.github.io/cihui-website/assets/og-muniang.jpg";
   const og = (html, key) => Object.fromEntries([...html.matchAll(/<meta property="og:([\w:]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]))[key];
   const pages = ["../household.html", "../h/index.html"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8"));
+  // 2026-12-05 使用者看了 LINE 的預覽：「紅色框內的小字全部拿掉」「粗體字全部改為"光明燈續點通知"就好了」
+  //   → 標題（og:title 和 <title>）都是「光明燈續點通知」；沒有 og:description、也沒有 description；
+  //     h/ 頁面上沒有字（不然 LINE 會拿頁面上的字當小字）。
   for (const html of pages) {
     assert.equal(og(html, "image"), image);
-    assert.equal(og(html, "title"), html.match(/<title>([^<]*)<\/title>/)?.[1]);
-    assert.equal(og(html, "description"), html.match(/<meta name="description" content="([^"]*)"/)?.[1]);
+    assert.equal(og(html, "title"), "光明燈續點通知");
+    assert.equal(html.match(/<title>([^<]*)<\/title>/)?.[1], "光明燈續點通知");
+    assert.doesNotMatch(html, /og:description|name="description"/);
     assert.equal(og(html, "type"), "website");
   }
-  for (const key of ["title", "description", "image"]) assert.equal(og(pages[0], key), og(pages[1], key), key);
+  assert.equal(pages[1].match(/<body>([\s\S]*)<\/body>/)?.[1].replace(/<[^>]*>/g, "").trim(), "", "h/ 頁面上沒有字");
   const size = statSync(new URL("../assets/og-muniang.jpg", import.meta.url)).size;
   assert.ok(size > 10_000 && size < 300_000, `${size} bytes`);
 });
