@@ -36,7 +36,7 @@ function renderPeople() {
     const card = el("div", { className: "hh-person" });
     card.append(el("p", { className: "hh-person-name" }, p.name));
     const facts = [p.birth && `生日：${p.birth}${p.hour ? ` ${p.hour}` : ""}`, p.zodiac && `生肖：${p.zodiac}`, p.address && `地址：${p.address}`].filter(Boolean);
-    if (facts.length) card.append(el("p", { className: "small hh-facts" }, facts.join("　")));
+    if (facts.length) card.append(el("p", { className: "small hh-facts" }, ...facts.map((f) => el("span", { className: "hh-fact" }, f))));
     const list = el("ul", { className: "hh-lines" });
     for (const line of personLines(p, prices)) {
       list.append(el("li", {}, el("span", {}, line.label), el("span", { className: "hh-price" }, line.separate ? "另計" : money(line.amount))));

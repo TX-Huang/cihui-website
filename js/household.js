@@ -270,8 +270,33 @@ export function cleanLast5(v) {
   return /^\d{5}$/.test(digits) ? digits : null;
 }
 
-// 一戶的連結：household.html#h=編號（編號在 # 後面：不會送到網站伺服器、不會進網站紀錄）
-export const householdLink = (base, id) => `${new URL("household.html", base).href}#h=${encodeURIComponent(id)}`;
+// 一戶的連結：短連結 h/#短編號，h/ 那頁轉到 household.html#h=編號（test/source-sheet.test.mjs 13d）。
+// 編號在 # 後面：不會送到網站伺服器、不會進網站紀錄
+const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const SHEET_ID = /^[0-9a-f]{20}$/;
+const SHORT_ID = /^[0-9A-Za-z]{14}$/;
+function shortId(id) {
+  if (!SHEET_ID.test(id)) return id;
+  let n = BigInt(`0x${id}`);
+  let out = "";
+  for (let i = 0; i < 14; i++) {
+    out = B62[Number(n % 62n)] + out;
+    n /= 62n;
+  }
+  return out;
+}
+function longId(s) {
+  if (!SHORT_ID.test(s)) return s;
+  let n = 0n;
+  for (const c of s) n = n * 62n + BigInt(B62.indexOf(c));
+  return n.toString(16).padStart(20, "0");
+}
+export const householdLink = (base, id) => `${new URL("h/", base).href}#${encodeURIComponent(shortId(id))}`;
+export function shortLinkTarget(href) {
+  const url = new URL(href);
+  const id = longId(decodeURIComponent(url.hash.slice(1)));
+  return `${new URL("../household.html", url).href.split("?")[0]}${url.search}#h=${encodeURIComponent(id)}`;
+}
 export function readHouseholdHash(hash) {
   const m = /^#?h=([A-Za-z0-9_-]{8,64})$/.exec(String(hash ?? ""));
   return m ? m[1] : null;

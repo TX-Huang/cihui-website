@@ -152,6 +152,44 @@ test("13a. 新格式：多一個空欄、7 位數 uid、小燈 1200 讀得進來
   assert.match(html, /金額 3600 是大燈、1200 是小燈/);
 });
 
+// 13c. 2026-12-05 使用者看信眾頁：「生日、生肖等等的要跳行，連在一起太亂」→ 生日（含時辰）、生肖、地址各一行。
+test("13c. 信眾頁：生日、生肖、地址各一行", () => {
+  const view = readFileSync(new URL("../js/household-view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(view, /facts\.join\(/, "不再接成一行");
+  assert.match(view, /facts\.map\(\(f\) => el\("span", \{ className: "hh-fact" \}, f\)\)/);
+  const css = readFileSync(new URL("../pages.css", import.meta.url), "utf8");
+  assert.match(css, /\.hh-fact\s*\{[^}]*display:\s*block/);
+});
+
+// 13d. 2026-12-05 使用者：「我傳給人家的網址，我希望複製出來的是短網址」，選了「網站內縮短」（不用外面的縮網址服務：
+//      連結本身就能看到一家人的生日地址，不交給別的公司）。
+//   - 複製、LINE、「看」用的連結：網站的 h/#短編號。試算表的編號（20 個 0-9a-f）換成 14 個英數字（一樣的編號、一樣難猜，只是寫法短）；
+//     不是這種格式的編號照原樣。
+//   - h/ 那頁把短編號換回原本的編號，轉到 household.html#h=原編號（?demo=1 跟著帶）；舊的 household.html#h=… 連結照樣能用。
+//   - h/ 那頁的標題、說明（LINE 貼連結時下面的小字）跟 household.html 一樣，也不給搜尋引擎收錄。
+test("13d. 短連結：h/#14 個字，轉回原本的信眾頁", async () => {
+  const { householdLink, shortLinkTarget } = await import("../js/household.js");
+  const admin = "https://x.github.io/site/lamp-admin.html";
+  const id = "18422c03b3b1404ba916";
+  const url = householdLink(admin, id);
+  assert.match(url, /^https:\/\/x\.github\.io\/site\/h\/#[0-9A-Za-z]{14}$/);
+  assert.ok(url.length <= `https://x.github.io/site/household.html#h=${id}`.length - 20, url);
+  assert.equal(shortLinkTarget(url), `https://x.github.io/site/household.html#h=${id}`);
+  assert.equal(shortLinkTarget(url.replace("#", "?demo=1#")), `https://x.github.io/site/household.html?demo=1#h=${id}`);
+  const ids = ["00000000000000000000", "ffffffffffffffffffff", "0000000000000000000a"];
+  for (let i = 0; i < 200; i++) ids.push(Array.from({ length: 20 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join(""));
+  for (const x of ids) assert.equal(shortLinkTarget(householdLink(admin, x)), `https://x.github.io/site/household.html#h=${x}`, x);
+  assert.equal(householdLink(admin, "abcDEF1234567890"), "https://x.github.io/site/h/#abcDEF1234567890", "別的編號照原樣");
+  assert.equal(shortLinkTarget("https://x.github.io/site/h/#abcDEF1234567890"), "https://x.github.io/site/household.html#h=abcDEF1234567890");
+  const page = readFileSync(new URL("../h/index.html", import.meta.url), "utf8");
+  const full = readFileSync(new URL("../household.html", import.meta.url), "utf8");
+  const meta = (html, re) => html.match(re)?.[1];
+  for (const re of [/<title>([^<]*)<\/title>/, /<meta name="description" content="([^"]*)"/]) assert.equal(meta(page, re), meta(full, re), String(re));
+  assert.match(page, /<meta name="robots" content="noindex"/);
+  assert.match(page, /import \{ shortLinkTarget \} from "\.\.\/js\/household\.js\?v=\w+"/, "帶版本：瀏覽器存著舊版也拿新的");
+  assert.match(page, /location\.replace\(shortLinkTarget\(location\.href\)\)/);
+});
+
 test("13b. 試算表公式錯誤當空白", () => {
   const errors = ["#VALUE!", "#REF!", "#N/A", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#ERROR!"];
   const { records } = readRows([HEAD, ...errors.map((e, i) => row(`H0010${i}`, `人${i}`, "家運昌隆", "3600", "巳", e))]);

@@ -246,9 +246,9 @@ test("5. 末五碼、連結", () => {
   assert.equal(cleanLast5(" 01234 "), "01234");
   assert.equal(cleanLast5("０１２３４"), "01234");
   assert.equal(cleanLast5("1234"), null);
-  const url = householdLink("https://x.github.io/site/lamp-admin.html", "abcDEF1234567890");
-  assert.equal(url, "https://x.github.io/site/household.html#h=abcDEF1234567890");
-  assert.equal(readHouseholdHash(new URL(url).hash), "abcDEF1234567890");
+  // 連結改成短連結 h/#…（test/source-sheet.test.mjs 13d）；舊的 household.html#h=… 照樣讀得懂
+  assert.equal(householdLink("https://x.github.io/site/lamp-admin.html", "abcDEF1234567890"), "https://x.github.io/site/h/#abcDEF1234567890");
+  assert.equal(readHouseholdHash("#h=abcDEF1234567890"), "abcDEF1234567890");
   assert.equal(readHouseholdHash("#h=bad"), null);
 });
 

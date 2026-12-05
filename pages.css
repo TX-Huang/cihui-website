@@ -415,6 +415,9 @@ p {
 .hh-facts {
   margin: 4px 0 0;
 }
+.hh-fact {
+  display: block;
+}
 .hh-lines {
   margin: 12px 0 0;
   padding: 0;
