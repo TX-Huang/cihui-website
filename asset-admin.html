@@ -54,6 +54,7 @@
           <div class="asset-tabs" role="tablist" aria-label="要做什麼">
             <button type="button" role="tab" class="asset-tab" data-tab="slots" aria-selected="true">換圖</button>
             <button type="button" role="tab" class="asset-tab" data-tab="albums" aria-selected="false">相簿</button>
+            <button type="button" role="tab" class="asset-tab" data-tab="texts" aria-selected="false">文字</button>
             <button type="button" role="tab" class="asset-tab" data-tab="history" aria-selected="false">紀錄</button>
           </div>
           <p class="lamp-msg asset-status" id="assetMsg" role="status" aria-live="polite"></p>
@@ -75,6 +76,13 @@
               <input type="file" id="newAlbumFiles" accept="image/*" multiple hidden />
             </div>
             <div id="albumList"></div>
+          </section>
+
+          <section class="asset-panel" id="panel-texts" hidden>
+            <p class="small">網頁上的字都可以在這裡改。改好按「存」，1～2 分鐘後網站會換好。換行就是網頁上的換行。上面的選單、下面的頁尾，每一頁各有一份，要每頁各改一次。</p>
+            <input class="lamp-input" type="search" id="textSearch" placeholder="打幾個字找找看，例如：匯款" aria-label="找字" />
+            <p class="small" id="textCount"></p>
+            <div id="textGroups"></div>
           </section>
 
           <section class="asset-panel" id="panel-history" hidden>

@@ -15,6 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
+import { untag } from "./untag.mjs";
 import { readRows, guessBreaks, guessSizes, groupHouseholds, checkImport, householdTotal } from "../js/household.js";
 import { createStore } from "../js/lamp-store.js";
 import { loadScript } from "./fake-sheet.mjs";
@@ -242,7 +243,7 @@ test("13f. LINE 問候訊息：使用者指定的文字，最後是短網址", a
 // 13g. 2026-12-05 使用者：信眾頁「步驟一 核對資料」上面那塊空白放這段文字（跟 LINE 問候一樣的兩行）。
 //      放在步驟一裡、標題前面：讀到資料才出現（讀不到、連結停用時不出現）。
 test("13g. 信眾頁：步驟一上面放續點的說明", () => {
-  const html = readFileSync(new URL("../household.html", import.meta.url), "utf8");
+  const html = untag(readFileSync(new URL("../household.html", import.meta.url), "utf8"));
   const step = html.match(/<section id="checkStep" hidden>\s*([\s\S]*?)<h2>步驟一/)?.[1] ?? "";
   assert.match(step, /<p class="hh-intro">新年度光明燈將以續點方式延續道場對慈惠家人的祈福護佑。<br \/>\s*母娘依您家因緣所需，指示點燈項目。若無問題，我們將照此辦理囉～<\/p>/);
 });

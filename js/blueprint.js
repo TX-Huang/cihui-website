@@ -1,5 +1,6 @@
 // 服務頁「從容修行的年度藍圖」的資料和計算（純計算，方便測試；畫面在 js/blueprint-view.js）。
 // 內容來自道場的簡報（assets/raw/LINE_NOTE_261115_1～10.jpg）。價錢只寫在這裡，網頁上的價錢由測試確認跟這裡一樣。
+import { TEXT } from "./texts.js";
 
 // 光明燈（元旦啟燈）
 export const LAMPS = [
@@ -8,21 +9,21 @@ export const LAMPS = [
 ];
 
 // 新春祭改：基本的祭改一定有，再依自己的情況加選（順序照簡報）
-export const JIEGAI_BASE = { id: "base", name: "祭改", price: 700, desc: "依個人流年吉凶為您化解阻礙、撥轉氣場" };
+export const JIEGAI_BASE = { id: "base", name: "祭改", price: 700, desc: TEXT["jiegai.base.desc"] };
 export const JIEGAI_ADDONS = [
-  { id: "qihuanfu", name: "祈還福", price: 800, who: "逢九、正偏沖等特殊情形" },
-  { id: "buyun", name: "補運", price: 300, who: "希望一般運勢順遂" },
-  { id: "bujiayun", name: "補家運", price: 300, who: "一家之主代表祈求" },
-  { id: "bukaoyun", name: "補考運", price: 300, who: "學子、國考、職登、應徵工作" },
-  { id: "bucaiku", name: "補財庫", price: 1100, who: "從商或投資，欲求正財、偏財" }
+  { id: "qihuanfu", name: "祈還福", price: 800, who: TEXT["jiegai.qihuanfu.who"] },
+  { id: "buyun", name: "補運", price: 300, who: TEXT["jiegai.buyun.who"] },
+  { id: "bujiayun", name: "補家運", price: 300, who: TEXT["jiegai.bujiayun.who"] },
+  { id: "bukaoyun", name: "補考運", price: 300, who: TEXT["jiegai.bukaoyun.who"] },
+  { id: "bucaiku", name: "補財庫", price: 1100, who: TEXT["jiegai.bucaiku.who"] }
 ];
 
 // 一年的四站（旁邊那條「一年」細線）；tint 是走到這一站時背景的顏色
 export const STOPS = [
-  { id: "yuandan", when: "元旦", what: "啟動光明燈", tint: "#f2e9da" },
-  { id: "xinchun", when: "新春", what: "祭改與祈福", tint: "#f2e4df" },
-  { id: "bayue", when: "農曆八月", what: "蟠桃盛會", tint: "#ebe7da" },
-  { id: "shengdan", when: "不定期", what: "聖誕與週年慶回娘家", tint: "#f1e6e8" }
+  { id: "yuandan", when: TEXT["stop.yuandan.when"], what: TEXT["stop.yuandan.what"], tint: "#f2e9da" },
+  { id: "xinchun", when: TEXT["stop.xinchun.when"], what: TEXT["stop.xinchun.what"], tint: "#f2e4df" },
+  { id: "bayue", when: TEXT["stop.bayue.when"], what: TEXT["stop.bayue.what"], tint: "#ebe7da" },
+  { id: "shengdan", when: TEXT["stop.shengdan.when"], what: TEXT["stop.shengdan.what"], tint: "#f1e6e8" }
 ];
 
 const clamp01 = (t) => Math.min(1, Math.max(0, t));

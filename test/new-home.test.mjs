@@ -39,6 +39,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync, existsSync } from "node:fs";
+import { untag } from "./untag.mjs";
 import { runInNewContext } from "node:vm";
 import { createCloth, step } from "../js/cloth.js";
 import {
@@ -65,7 +66,7 @@ import {
   breezeAt
 } from "../js/opening.js";
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
 const exists = (f) => existsSync(new URL(`../${f}`, import.meta.url));
 const size = (f) => statSync(new URL(`../${f}`, import.meta.url)).size;
 const html = exists("new-home.html") ? read("new-home.html") : "";

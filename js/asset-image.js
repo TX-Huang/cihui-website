@@ -38,3 +38,6 @@ export function galleryFull(w, h) {
 }
 
 export const galleryThumb = (w, h) => ({ w: Math.round((w * GALLERY_THUMB_HEIGHT) / h), h: GALLERY_THUMB_HEIGHT });
+
+// 字變多一倍以上、而且多超過 10 個字：版面可能會擠（規格 G7）
+export const textGrowthWarning = (before, after) => after.length > before.length * 2 && after.length - before.length > 10;

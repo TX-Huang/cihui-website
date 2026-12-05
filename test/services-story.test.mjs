@@ -40,10 +40,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { untag } from "./untag.mjs";
 import { LAMPS, JIEGAI_BASE, JIEGAI_ADDONS, money, coreFrom, handoverPaths } from "../js/blueprint.js";
 import { SCENES, activeScene, readMs, beatTimes, stepAt } from "../js/story.js";
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
 const html = read("services-story.html");
 const css = read("story.css");
 const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();

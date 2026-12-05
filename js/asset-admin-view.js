@@ -1,6 +1,7 @@
 // 素材管理頁（asset-admin.html）的畫面。規格 docs/asset-admin.md；計算在 js/asset-image.js，送出在 js/asset-store.js。
 import { SLOTS } from "./asset-slots.js";
-import { coverCrop, mimeFor, hasTransparency, needsAlphaWarning, encodedProblem, galleryFull, galleryThumb } from "./asset-image.js";
+import { coverCrop, mimeFor, hasTransparency, needsAlphaWarning, encodedProblem, galleryFull, galleryThumb, textGrowthWarning } from "./asset-image.js";
+import { TEXT_LABELS, TEXT_PAGES } from "./text-slots.js";
 import { createAssetStore } from "./asset-store.js";
 import { DOJO_ALBUM_ID } from "./gallery.js";
 
@@ -19,8 +20,9 @@ const ERRORS = {
   "no webp": "這個瀏覽器存不了 webp 格式，請改用電腦的 Chrome。",
   "wrong type": "這個瀏覽器存不出這種格式，請改用電腦的 Chrome。",
   "bad image": "這個檔不是圖片，或格式不對。",
+  "too long": "字太多了（最多 2000 字）。",
   "not found": "找不到（可能剛被別人改了），請重新整理。",
-  missing: "請先填相簿名稱。",
+  missing: "請先填好（不能空白）。",
   github: "GitHub 沒有回應，等一下再試。",
   network: "連不上，請檢查網路再試一次。"
 };
@@ -366,8 +368,75 @@ async function loadHistory(keepMessage = false) {
   }
 }
 
+// ── 文字（規格 G） ──
+const TAG_NAMES = { h1: "大標題", h2: "標題", h3: "小標題", p: "段落", a: "連結", button: "按鈕", li: "清單", label: "選項", span: "字", summary: "摺疊標題", figcaption: "圖說", strong: "粗體字", small: "小字" };
+let textItems = [];
+
+function textPlace(item) {
+  if (item.tag === "js") return TEXT_LABELS[item.key.slice(3)] ?? ["其他", item.key];
+  const page = TEXT_PAGES.find((p) => p.file === item.page)?.name ?? item.page;
+  const kind = item.todo ? "待填" : (TAG_NAMES[item.tag] ?? "字");
+  return [page, item.heading ? `${item.heading}・${kind}` : kind];
+}
+
+function textRow(item) {
+  const [, where] = textPlace(item);
+  const row = el("div", item.todo ? "asset-text todo-row" : "asset-text");
+  const box = el("textarea", "lamp-input");
+  box.value = item.text;
+  box.rows = Math.min(8, Math.max(1, Math.ceil(item.text.length / 40) + (item.text.match(/\n/g)?.length ?? 0)));
+  box.setAttribute("aria-label", where);
+  const save = albumButton("存", () => saveText(item, box, save));
+  save.disabled = true;
+  box.addEventListener("input", () => (save.disabled = box.value.trim() === item.text || !box.value.trim()));
+  row.append(el("span", "small asset-text-where", where), box, save);
+  return row;
+}
+
+async function saveText(item, box, btn) {
+  const text = box.value.trim();
+  if (textGrowthWarning(item.text, text) && !confirm("字變多很多，版面可能會擠。還是要存嗎？（存好後去網站看一下）")) return;
+  btn.disabled = true;
+  if (await call(() => store.textSave(password, item.key, text))) {
+    item.text = text;
+    item.todo = false;
+    status(DONE);
+  } else {
+    btn.disabled = false;
+  }
+}
+
+function renderTexts() {
+  const words = $("textSearch").value.trim();
+  const shown = words ? textItems.filter((i) => i.text.includes(words) || textPlace(i).join(" ").includes(words)) : textItems;
+  $("textCount").textContent = words ? `找到 ${shown.length} 段` : `共 ${textItems.length} 段`;
+  const box = $("textGroups");
+  box.replaceChildren();
+  const groups = new Map();
+  for (const item of shown) {
+    const [page] = textPlace(item);
+    if (!groups.has(page)) groups.set(page, []);
+    groups.get(page).push(item);
+  }
+  for (const [page, items] of groups) {
+    const group = el("details", "asset-group");
+    group.open = Boolean(words) || groups.size === 1;
+    group.append(el("summary", "", `${page}（${items.length}）`));
+    for (const item of items) group.append(textRow(item));
+    box.append(group);
+  }
+}
+
+async function loadTexts() {
+  const out = await call(() => store.textList(password), "讀網頁上的字中…（大約 5～10 秒）");
+  if (!out) return;
+  status("");
+  textItems = out.items;
+  renderTexts();
+}
+
 // ── 分頁、登入 ──
-const LOADERS = { slots: renderSlots, albums: loadAlbumList, history: loadHistory };
+const LOADERS = { slots: renderSlots, albums: loadAlbumList, texts: loadTexts, history: loadHistory };
 function showTab(name) {
   for (const t of document.querySelectorAll(".asset-tab")) t.setAttribute("aria-selected", String(t.dataset.tab === name));
   for (const key of Object.keys(LOADERS)) $(`panel-${key}`).hidden = key !== name;
@@ -408,6 +477,11 @@ function start() {
   });
   for (const t of document.querySelectorAll(".asset-tab")) t.addEventListener("click", () => showTab(t.dataset.tab));
   $("historyRefresh").addEventListener("click", () => loadHistory());
+  let searchTimer = 0;
+  $("textSearch").addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderTexts, 200); // 打字打完再找，不要每打一個字就重排
+  });
   $("newAlbumFiles").addEventListener("change", (e) => {
     if (e.target.files.length) startNewAlbum(e.target.files);
     e.target.value = "";

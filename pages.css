@@ -2065,3 +2065,26 @@ footer .credit {
   object-fit: contain;
   border-radius: 4px;
 }
+.asset-text {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  align-items: end;
+  margin: 12px 0;
+}
+.asset-text-where {
+  grid-column: 1 / -1;
+}
+.asset-text textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+.asset-text.todo-row textarea {
+  border-style: dashed;
+}
+details.asset-group > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}

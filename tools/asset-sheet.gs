@@ -50,7 +50,9 @@ function assetAction(data) {
     albumAdd,
     albumEdit,
     albumRemovePhoto,
-    albumMove
+    albumMove,
+    textList,
+    textSave
   };
   if (!Object.prototype.hasOwnProperty.call(handlers, data.action)) return null;
   return locked(() => {
@@ -188,8 +190,7 @@ function assetRevert(data) {
 function readAlbums(snap) {
   const sha = snap.files[ALBUMS_PATH];
   if (!sha) return [];
-  const blob = github("get", "blobs/" + sha);
-  const list = JSON.parse(Utilities.newBlob(Utilities.base64Decode(String(blob.content).replace(/\s/g, ""))).getDataAsString());
+  const list = JSON.parse(blobText(sha));
   return Array.isArray(list) ? list : [];
 }
 
@@ -274,4 +275,153 @@ function albumRemovePhoto(data) {
     const changes = [{ path: gone.src, remove: true }, { path: gone.thumb, remove: true }, albumsChange(albums)];
     return change("相簿刪照片", gone.src, snap, changes, albums[at].title);
   });
+}
+
+// ── 文字（規格 G） ──
+// 跟 js/text-slots.js 的 TEXT_PAGES 一樣（test/text-admin.test.mjs 會比對）
+const TEXT_FILES = ["index.html", "new-home.html", "about.html", "events.html", "gallery.html", "services.html", "services-story.html", "household.html", "lamp.html"];
+const TEXTS_JS = "js/texts.js";
+const TEXT_MAX = 2000;
+const HTML_TEXT_KEY = /^([a-z-]+\.html)#(t\d+)$/;
+const JS_TEXT_KEY = /^js#([a-z0-9.]+)$/;
+const TODO_TAG = /^\s*<span class="todo-tag">待填<\/span>/;
+
+function blobText(sha) {
+  const blob = github("get", "blobs/" + sha);
+  return Utilities.newBlob(Utilities.base64Decode(String(blob.content).replace(/\s/g, ""))).getDataAsString();
+}
+
+const textFileChange = (path, text) => ({ path: path, data: Utilities.base64Encode(text, Utilities.Charset.UTF_8) });
+
+// 找 data-t="t<n>" 的那個元素；一個檔只能有一個
+function textElement(html, id) {
+  const marker = ' data-t="' + id + '"';
+  const at = html.indexOf(marker);
+  if (at < 0 || html.indexOf(marker, at + 1) >= 0) return null;
+  const open = html.lastIndexOf("<", at);
+  const tag = /^<([a-z0-9]+)/.exec(html.slice(open, at + 1));
+  if (!tag) return null;
+  const innerStart = html.indexOf(">", at) + 1;
+  const close = html.indexOf("</" + tag[1] + ">", innerStart);
+  if (close < 0) return null;
+  return { open: open, innerStart: innerStart, close: close, tag: tag[1], openTag: html.slice(open, innerStart), inner: html.slice(innerStart, close) };
+}
+
+const isTodo = (el) => /class="[^"]*\btodo\b/.test(el.openTag);
+
+// 網頁上看到的字：原始碼裡的換行、空白照網頁的規矩縮成一個空白；<br> 才是換行
+function htmlToText(inner) {
+  return inner
+    .replace(TODO_TAG, "")
+    .replace(/\s+/g, " ")
+    .replace(/<br\s*\/?>/g, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
+    .trim();
+}
+
+function textToHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").split("\n").join("<br />");
+}
+
+function headingsOf(html) {
+  const out = [];
+  const re = /<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/g;
+  let m;
+  while ((m = re.exec(html))) out.push({ at: m.index, text: htmlToText(m[1]) });
+  return out;
+}
+
+function headingBefore(headings, at) {
+  let text = "";
+  headings.forEach((h) => {
+    if (h.at < at) text = h.text;
+  });
+  return text;
+}
+
+function parseTextsJs(src) {
+  const m = /^((?:\/\/[^\n]*\n)*)export const TEXT = (\{[\s\S]*\});\n$/.exec(src);
+  if (!m) assetFail("github");
+  return { head: m[1], data: JSON.parse(m[2]) };
+}
+
+function htmlItems(file, html) {
+  const headings = headingsOf(html);
+  const items = [];
+  const re = / data-t="(t\d+)"/g;
+  let m;
+  while ((m = re.exec(html))) {
+    const el = textElement(html, m[1]);
+    if (!el) continue;
+    items.push({ key: file + "#" + m[1], page: file, tag: el.tag, text: htmlToText(el.inner), heading: headingBefore(headings, el.open), todo: isTodo(el) });
+  }
+  return items;
+}
+
+function textList() {
+  const snap = snapshot();
+  let items = [];
+  TEXT_FILES.forEach((file) => {
+    if (snap.files[file]) items = items.concat(htmlItems(file, blobText(snap.files[file])));
+  });
+  if (snap.files[TEXTS_JS]) {
+    const data = parseTextsJs(blobText(snap.files[TEXTS_JS])).data;
+    Object.keys(data).forEach((k) => items.push({ key: "js#" + k, page: TEXTS_JS, tag: "js", text: data[k], heading: "", todo: false }));
+  }
+  return { items: items };
+}
+
+function cleanLongText(value) {
+  const text = String(value == null ? "" : value)
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
+    .trim();
+  if (!text) assetFail("missing");
+  if (text.length > TEXT_MAX) assetFail("too long");
+  return text;
+}
+
+function saveHtmlText(key, file, id, text) {
+  const snap = snapshot();
+  if (!snap.files[file]) assetFail("not found");
+  const html = blobText(snap.files[file]);
+  const el = textElement(html, id);
+  if (!el) assetFail("not found");
+  // 填了待填框：拿掉「待填」小標和 todo 這個 class，其他 class 留著（規格 G4）
+  const openTag = isTodo(el)
+    ? el.openTag.replace(/ class="([^"]*)"/, (all, c) => {
+        const rest = c.split(/\s+/).filter((x) => x && x !== "todo");
+        return rest.length ? ' class="' + rest.join(" ") + '"' : "";
+      })
+    : el.openTag;
+  const next = html.slice(0, el.open) + openTag + textToHtml(text) + html.slice(el.close);
+  return change("改字", key, snap, [textFileChange(file, next)], text.slice(0, 20));
+}
+
+function saveJsText(key, name, text) {
+  const snap = snapshot();
+  if (!snap.files[TEXTS_JS]) assetFail("not found");
+  const parsed = parseTextsJs(blobText(snap.files[TEXTS_JS]));
+  if (!Object.prototype.hasOwnProperty.call(parsed.data, name)) assetFail("not found");
+  parsed.data[name] = text;
+  const next = parsed.head + "export const TEXT = " + JSON.stringify(parsed.data, null, 2) + ";\n";
+  return change("改字", key, snap, [textFileChange(TEXTS_JS, next)], text.slice(0, 20));
+}
+
+function textSave(data) {
+  const key = String(data.key || "");
+  const html = HTML_TEXT_KEY.exec(key);
+  const js = JS_TEXT_KEY.exec(key);
+  if (!(html && TEXT_FILES.indexOf(html[1]) >= 0) && !js) assetFail("bad path");
+  const text = cleanLongText(data.text);
+  return html ? saveHtmlText(key, html[1], html[2], text) : saveJsText(key, js[1], text);
 }

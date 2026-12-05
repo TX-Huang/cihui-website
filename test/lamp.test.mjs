@@ -87,8 +87,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { untag } from "./untag.mjs";
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
 const exists = (f) => existsSync(new URL(`../${f}`, import.meta.url));
 const load = async () => (exists("js/lamp.js") ? import("../js/lamp.js") : {});
 const loadStore = async () => (exists("js/lamp-store.js") ? import("../js/lamp-store.js") : {});

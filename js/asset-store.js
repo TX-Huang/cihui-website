@@ -1,6 +1,8 @@
 // 素材管理後台呼叫 Apps Script（tools/asset-sheet.gs）的地方。規格 docs/asset-admin.md。
 // 網址後面加 ?demo=1：試用模式（F4）——不碰 GitHub、不碰試算表，密碼 1234，資料只放在這個分頁的記憶體。
 import { SHEET_URL } from "./lamp.js";
+import { TEXT } from "./texts.js";
+import { TEXT_PAGES } from "./text-slots.js";
 
 export const DEMO_PASSWORD = "1234";
 
@@ -16,8 +18,36 @@ function sheetAssets(url, fetchFn) {
     albumAdd: (password, { albumId, title, date, photos }) => post({ action: "albumAdd", password, albumId, title, date, photos }),
     albumEdit: (password, albumId, title, date) => post({ action: "albumEdit", password, albumId, title, date }),
     albumRemovePhoto: (password, albumId, src) => post({ action: "albumRemovePhoto", password, albumId, src }),
-    albumMove: (password, albumId, dir) => post({ action: "albumMove", password, albumId, dir })
+    albumMove: (password, albumId, dir) => post({ action: "albumMove", password, albumId, dir }),
+    textList: (password) => post({ action: "textList", password }),
+    textSave: (password, key, text) => post({ action: "textSave", password, key, text })
   };
+}
+
+// 試用模式的字：讀這個網站自己的網頁（跟 Apps Script 的 textList 一樣的格式）
+const BR_MARK = "";
+async function demoTextItems() {
+  const items = [];
+  for (const { file } of TEXT_PAGES) {
+    const doc = new DOMParser().parseFromString(await (await fetch(file)).text(), "text/html");
+    let heading = "";
+    for (const el of doc.body.querySelectorAll("h1, h2, h3, [data-t]")) {
+      if (/^H[1-3]$/.test(el.tagName)) heading = el.textContent.trim();
+      if (!el.dataset.t) continue;
+      const copy = el.cloneNode(true);
+      copy.querySelector(".todo-tag")?.remove();
+      copy.querySelectorAll("br").forEach((br) => br.replaceWith(BR_MARK)); // 原始碼裡的換行只是空白，<br> 才是換行
+      const text = copy.textContent
+        .replace(/\s+/g, " ")
+        .split(BR_MARK)
+        .map((line) => line.trim())
+        .join("\n")
+        .trim();
+      items.push({ key: `${file}#${el.dataset.t}`, page: file, tag: el.tagName.toLowerCase(), text, heading, todo: el.classList.contains("todo") });
+    }
+  }
+  for (const [k, text] of Object.entries(TEXT)) items.push({ key: `js#${k}`, page: "js/texts.js", tag: "js", text, heading: "", todo: false });
+  return items;
 }
 
 function demoAssets() {
@@ -30,9 +60,21 @@ function demoAssets() {
     return { ok: true, demo: true, ...work() };
   };
   const findAlbum = (id) => albums.find((a) => a.id === id);
+  const edited = new Map();
   return {
     demo: true,
-    replaced: new Map(), // 路徑 → data: 網址（管理頁拿來顯示「現在的」）
+    replaced: new Map(),
+    async textList(password) {
+      if (password !== DEMO_PASSWORD) return { ok: false, error: "password" };
+      const items = await demoTextItems();
+      return { ok: true, demo: true, items: items.map((i) => (edited.has(i.key) ? { ...i, text: edited.get(i.key), todo: false } : i)) };
+    },
+    textSave: async (password, key, text) =>
+      guard(password, () => {
+        edited.set(key, text);
+        log("改字", key, text.slice(0, 20));
+        return {};
+      }), // 路徑 → data: 網址（管理頁拿來顯示「現在的」）
     login: async (password) => guard(password, () => ({})),
     history: async (password) => guard(password, () => ({ rows: [...rows].reverse() })),
     async replace(password, path, data, note) {

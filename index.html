@@ -74,12 +74,12 @@
           });
       </script>
       <div class="intro-veil"></div>
-      <button type="button" class="intro-skip">略過</button>
+      <button type="button" class="intro-skip" data-t="t1">略過</button>
     </div>
     <!-- 神話開場影片（網址加 ?opening=video）：稻田 → 湖邊的道場門 → 鳳凰飛走 → 淡成真的首頁（js/gate-opening-view.js） -->
     <div class="gate-opening" id="gateOpening">
       <video class="gate-opening-video" muted playsinline preload="auto" aria-hidden="true"></video>
-      <button type="button" class="intro-skip gate-opening-skip" aria-label="略過開場影片" aria-keyshortcuts="Escape">略過</button>
+      <button type="button" class="intro-skip gate-opening-skip" aria-label="略過開場影片" aria-keyshortcuts="Escape" data-t="t2">略過</button>
     </div>
 
     <!-- 背景：瑤池與崑崙山（AI 畫的），加上飄動的霧 -->
@@ -100,12 +100,12 @@
 
     <header class="topbar">
       <nav class="pill" aria-label="主選單">
-        <a class="brand" href="#jinmu">慈惠道場</a>
-        <a href="about.html">關於道場</a>
-        <a href="events.html">法會活動</a>
-        <a href="services.html">服務</a>
-        <a href="gallery.html">相簿</a>
-        <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true">風鈴 開</button>
+        <a class="brand" href="#jinmu" data-t="t3">慈惠道場</a>
+        <a href="about.html" data-t="t4">關於道場</a>
+        <a href="events.html" data-t="t5">法會活動</a>
+        <a href="services.html" data-t="t6">服務</a>
+        <a href="gallery.html" data-t="t7">相簿</a>
+        <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true" data-t="t8">風鈴 開</button>
       </nav>
     </header>
 
@@ -142,22 +142,22 @@
         </div>
         <div class="aside">
           <p id="aside"></p>
-          <p class="hint">滑過珠簾聽風鈴 · 按住可以拉動</p>
+          <p class="hint" data-t="t9">滑過珠簾聽風鈴 · 按住可以拉動</p>
         </div>
       </div>
 
       <nav class="rail" id="rail" aria-label="神明"></nav>
 
       <div class="scroll-cue" id="scrollCue" aria-hidden="true">
-        <span>往下滑 · 走進門</span>
+        <span data-t="t10">往下滑 · 走進門</span>
         <i></i>
       </div>
     </div>
 
     <!-- 蟠桃樹下的一行字：點了也會變成 QR；QR 出來時旁邊有「打開 LINE」（手機掃不了自己的螢幕） -->
     <div class="peach-ui" id="peachUi">
-      <button type="button" class="peach-hint" id="peachHint" aria-expanded="false">點蟠桃樹 · 道場 LINE</button>
-      <a class="peach-link" id="peachLink" href="#" target="_blank" rel="noopener" style="visibility: hidden">打開 LINE →</a>
+      <button type="button" class="peach-hint" id="peachHint" aria-expanded="false" data-t="t11">點蟠桃樹 · 道場 LINE</button>
+      <a class="peach-link" id="peachLink" href="#" target="_blank" rel="noopener" style="visibility: hidden" data-t="t12">打開 LINE →</a>
     </div>
 
     <!-- 匾額字型（崇羲篆體）的授權標示放在內頁的頁尾（about / events / services.html），首頁畫面不放 -->

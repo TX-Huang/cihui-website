@@ -3,8 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { untag } from "./untag.mjs";
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const read = (p) => untag(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const css = () => read("brand.css");
 const rule = (sheet, selector) => {
   const text = `\n${sheet.replace(/\r\n/g, "\n")}`;

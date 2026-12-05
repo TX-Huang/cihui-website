@@ -7,10 +7,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { untag } from "./untag.mjs";
 import { lunarDate, eventRows, EVENTS } from "../js/events.js";
 
 const PAGES = { "about.html": "關於道場", "events.html": "法會活動", "services.html": "服務", "gallery.html": "相簿" };
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
 
 test("every inner page has the same menu, and marks the page you are on", () => {
   for (const [file, label] of Object.entries(PAGES)) {
@@ -86,6 +87,7 @@ test("printing: the menu is left out", () => {
 // 6. 重要的字要讀得清楚：跟底色的對比至少 4.5（WCAG AA）；金色只拿來畫線，字用深一點的金
 test("important text is easy to read (contrast at least 4.5 against the paper)", () => {
   const css = read("pages.css");
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- 測試裡寫死的顏色變數名稱，不是外面來的字
   const v = (name) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
@@ -143,7 +145,7 @@ test("跟 .content 放在一起的 class，自己的規則不能改 margin（不
   const pages = ["about", "events", "gallery", "household", "lamp-admin", "lamp-link", "lamp", "services"];
   const extra = new Set();
   for (const p of pages) {
-    const html = readFileSync(new URL(`../${p}.html`, import.meta.url), "utf8");
+    const html = untag(readFileSync(new URL(`../${p}.html`, import.meta.url), "utf8"));
     for (const m of html.matchAll(/class="content ([^"]+)"/g)) m[1].split(/\s+/).forEach((c) => extra.add(c));
   }
   assert.ok(extra.has("lamp"), "光明燈的頁用 content lamp");

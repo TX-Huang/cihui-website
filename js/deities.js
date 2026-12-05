@@ -7,6 +7,8 @@
 //   「五蘊自明／五蘊既明。三家會合」：道場誦本為「五蘊自明」（2026-11-08 確認）
 // 標點拿掉，句與句之間不留空；每輪結尾加一個全形空白。
 // 標點拿掉以前先記下每一句從第幾個字開始（starts）：光簾收在兩旁時，經文的起點只能挪到一句話的開頭（見 js/highlight.js 的 placeSutra）
+import { TEXT } from "./texts.js";
+
 function prep(raw) {
   const starts = [0];
   let n = 0;
@@ -59,10 +61,10 @@ export const DEITIES = {
     id: "jinmu",
     name: "瑤池金母",
     plaque: "慈惠道場",
-    eyebrow: "慈惠道場 · 主祀",
-    title: "瑤池金母",
-    subtitle: "慈悲為懷，護佑眾生",
-    aside: "金母慈光照耀，願來到這裡的每一個人，心有所安。",
+    eyebrow: TEXT["jinmu.eyebrow"],
+    title: TEXT["jinmu.title"],
+    subtitle: TEXT["jinmu.subtitle"],
+    aside: TEXT["jinmu.aside"],
     cloth: JINMU.text,
     starts: JINMU.starts, // 每一句從第幾個字開始
     keys: ["解脫非難難在定慧", "身心大定便生智慧", "五蘊自明三家會合"], // 珠簾上標成金色的句子（每句標一次，散在不同地方）
@@ -73,10 +75,10 @@ export const DEITIES = {
     id: "xuannu",
     name: "九天玄女",
     plaque: "慈惠道場",
-    eyebrow: "慈惠道場 · 陪祀",
-    title: "九天玄女",
-    subtitle: "智慧之神，指引明路",
-    aside: "傳說玄女授黃帝兵書，助其平定天下。",
+    eyebrow: TEXT["xuannu.eyebrow"],
+    title: TEXT["xuannu.title"],
+    subtitle: TEXT["xuannu.subtitle"],
+    aside: TEXT["xuannu.aside"],
     cloth: XUANNU.text,
     starts: XUANNU.starts,
     keys: ["有心者謂之惡", "上天以好生為心", "孽者惡之積也"], // 珠簾上標成金色的句子（每句標一次，散在不同地方）
@@ -87,10 +89,10 @@ export const DEITIES = {
     id: "nezha",
     name: "中壇元帥",
     plaque: "慈惠道場",
-    eyebrow: "慈惠道場 · 陪祀",
-    title: "中壇元帥",
-    subtitle: "腳踏風火，鎮守中壇",
-    aside: "俗稱太子爺、哪吒三太子，護法除煞，守護一方。",
+    eyebrow: TEXT["nezha.eyebrow"],
+    title: TEXT["nezha.title"],
+    subtitle: TEXT["nezha.subtitle"],
+    aside: TEXT["nezha.aside"],
     cloth: NEZHA.text,
     starts: NEZHA.starts,
     keys: ["本是上界降魔星", "七歲能開乾坤弓", "腳踏金霞風火輪"], // 珠簾上標成金色的句子（每句標一次，散在不同地方）
@@ -101,10 +103,10 @@ export const DEITIES = {
     id: "tudi",
     name: "福德正神",
     plaque: "慈惠道場",
-    eyebrow: "慈惠道場 · 陪祀",
-    title: "福德正神",
-    subtitle: "土地之神，福佑家園",
-    aside: "俗稱土地公，守護土地與家宅，保佑五穀豐收、生意興隆。",
+    eyebrow: TEXT["tudi.eyebrow"],
+    title: TEXT["tudi.title"],
+    subtitle: TEXT["tudi.subtitle"],
+    aside: TEXT["tudi.aside"],
     cloth: TUDI.text,
     starts: TUDI.starts,
     keys: ["人人敬我我愛人群", "鎮守金域管護社稷", "保佑四境生靈"], // 珠簾上標成金色的句子（每句標一次，散在不同地方）
