@@ -305,7 +305,7 @@ export function readHouseholdHash(hash) {
 // 使用者 2026-12-05 指定的文字。LINE 的分享頁把 url 接在文字後面（line.me/R/msg/text/ 在電腦上會拿來源網址當 url，
 // 所以直接連分享頁、url 放短網址；test/source-sheet.test.mjs 13f）
 export function lineShare(url) {
-  const text = "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～";
+  const text = "新年度光明燈將以續點方式延續道場對慈惠家人的祈福護佑。\n母娘依您家因緣所需，指示點燈項目。若無問題，我們將照此辦理囉～";
   return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
 }
 

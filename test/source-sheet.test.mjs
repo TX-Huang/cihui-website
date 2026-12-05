@@ -214,7 +214,8 @@ test("13e. 貼連結的預覽：標題、小字、圖", () => {
 test("13f. LINE 問候訊息：使用者指定的文字，最後是短網址", async () => {
   const { lineShare } = await import("../js/household.js");
   const url = "https://x.github.io/site/h/#0ZVTlSmQZAX0QI";
-  const text = "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～";
+  // 2026-12-05 使用者再改文字（兩行，中間不空行）
+  const text = "新年度光明燈將以續點方式延續道場對慈惠家人的祈福護佑。\n母娘依您家因緣所需，指示點燈項目。若無問題，我們將照此辦理囉～";
   // 使用者截圖：訊息最後多一行「https://tx-huang.github.io/」。查過：line.me/R/msg/text/ 在電腦上會轉到
   // social-plugins.line.me/lineit/share?url=<來源網址>&text=…，LINE 把 url 接在訊息後面（來源網址只有網域）；
   // 不送來源網址時 url 是空的，就進不了聊天室（使用者：「現在好像沒辦法點進聊天室了」）。
