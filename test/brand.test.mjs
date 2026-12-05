@@ -119,7 +119,11 @@ test("14k. 淺色調：頁首米白加金色光暈、不用深藍底；標題深
   assert.match(hero, /radial-gradient\([^;]*var\(--glow\)/, "暖金光暈");
   assert.match(hero, /var\(--cream\)/);
   assert.doesNotMatch(hero, /var\(--navy\)/, "頁首不是深藍底");
-  assert.match(rule(sheet, ".brand-page .hero .hero-img"), /display:\s*none/, "不放道場照片（參考圖只有光暈和 LOGO）");
+  // 使用者：「原本的背景圖也要」——道場實景照片淡淡地放回去，上面蓋米白，字還是清楚
+  const img = rule(sheet, ".brand-page .hero .hero-img");
+  assert.match(img, /url\("assets\/brand-temple\.jpg"\)/);
+  assert.doesNotMatch(img, /display:\s*none/);
+  assert.match(rule(sheet, ".brand-page .hero::after"), /radial-gradient\([^;]*var\(--glow\)/, "光暈蓋在照片上");
   assert.match(rule(sheet, ".brand-page .hero h1"), /color:\s*var\(--navy\)/);
   const footer = rule(sheet, ".brand-page footer");
   assert.match(footer, /background:\s*var\(--cream-deep\)/);
