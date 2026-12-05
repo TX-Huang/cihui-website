@@ -53,8 +53,9 @@ test("the brush font is used for the important text, at its only weight (no fake
   assert.doesNotMatch(title, /font-weight:\s*[5-9]00/, "home title: no fake bold");
 });
 
-test("every page loads the brush font from Google Fonts", () => {
-  for (const f of ["index.html", ...INNER]) {
+// 2026-12-05 起內頁改用官網調性（明體標題、黑體內文，test/brand.test.mjs 14j），不再載毛筆字和楷書；首頁還在用
+test("the home page loads the brush font from Google Fonts", () => {
+  for (const f of ["index.html"]) {
     assert.match(read(f), /fonts\.googleapis\.com\/css2\?[^"]*family=Yuji\+Boku/, f);
   }
 });
@@ -78,5 +79,5 @@ test("body text uses LXGW WenKai TC; small interface text stays in the clear san
   }
   const hint = home.match(/\n\.aside \.hint\s*\{([^}]*)\}/)?.[1] ?? "";
   assert.match(hint, /font-family:\s*var\(--sans\)/, "the small hint stays in the sans");
-  for (const f of ["index.html", ...INNER]) assert.match(read(f), /fonts\.googleapis\.com\/css2\?[^"]*family=LXGW\+WenKai\+TC/, `${f} loads it`);
+  assert.match(read("index.html"), /fonts\.googleapis\.com\/css2\?[^"]*family=LXGW\+WenKai\+TC/, "the home page loads it");
 });

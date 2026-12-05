@@ -1,0 +1,332 @@
+/* 慈惠道場品牌調性：延續官網 tzuhuii.netlify.app 的深藍＋暖金（2026-12-05「116 年度光明燈 網頁視覺設計調整規範」）。
+   載在 pages.css 後面，<body class="brand-page"> 的頁面才用。規格檢查：test/brand.test.mjs */
+:root {
+  --navy: #142c49;
+  --navy-hover: #1e3d62;
+  --brand-gold: #be9660;
+  --champagne: #e6cb9c;
+  --ivory: #fbf8f2;
+  --paper-beige: #f4eee4;
+  --gold-ink: #7d5a2b; /* 金色的字：#BE9660 在米白上對比只有 2.6，字要用這個（對比 6.1） */
+  --gold-hair: rgba(190, 150, 96, 0.45);
+  --ink: #1f2b3a;
+  --ink-soft: #566170;
+}
+
+html:has(body.brand-page) {
+  background: var(--navy);
+}
+body.brand-page {
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
+  --gold: var(--brand-gold);
+  --gold-text: var(--gold-ink);
+  --line: rgba(20, 44, 73, 0.12);
+  --paper: var(--ivory);
+  --paper-light: var(--paper-beige);
+  --card: var(--paper-beige);
+  --brush: var(--serif); /* 規範第四節：標題用明體，不用書法字 */
+  --read: var(--sans);
+  color: var(--ink);
+  background: var(--ivory);
+  font-family: var(--sans);
+  line-height: 1.85;
+}
+.brand-page h1,
+.brand-page h2,
+.brand-page h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-synthesis: none;
+  color: var(--navy);
+}
+
+/* ── 選單：在深藍頁首上，改成深藍玻璃、香檳金字 ── */
+.brand-page .pill {
+  background: rgba(20, 44, 73, 0.72);
+  border-color: var(--gold-hair);
+}
+.brand-page .pill a {
+  color: rgba(251, 248, 242, 0.82);
+}
+.brand-page .pill a:hover {
+  color: var(--ivory);
+  background: rgba(251, 248, 242, 0.08);
+}
+.brand-page .pill .brand {
+  color: var(--champagne);
+}
+
+/* ── 頁首：深藍底、道場實景淡淡地在後面；LOGO、金線、標題置中對稱 ── */
+.brand-page .hero {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  align-items: center;
+  padding: 96px 20px 48px;
+  background: var(--navy);
+  text-align: center;
+}
+.brand-page .hero .hero-img {
+  background: url("assets/brand-temple.jpg") center 60% / cover no-repeat;
+  opacity: 0.22;
+}
+.brand-page .hero::after {
+  background: linear-gradient(to bottom, rgba(20, 44, 73, 0.55), rgba(20, 44, 73, 0.2) 45%, rgba(20, 44, 73, 0.85));
+}
+.brand-page .hero .hero-text {
+  z-index: 2;
+  padding: 0;
+  animation: brand-fade 1000ms var(--ease) both;
+}
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 104px;
+  margin: 0 auto 20px;
+}
+.brand-page .hero h1 {
+  margin: 0;
+  color: var(--ivory);
+  font-size: clamp(30px, 6vw, 42px);
+  letter-spacing: 0.16em;
+  line-height: 1.35;
+}
+.brand-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px auto;
+}
+.brand-rule::before,
+.brand-rule::after {
+  content: "";
+  width: 56px;
+  height: 1px;
+  background: var(--brand-gold);
+}
+.brand-rule span {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--brand-gold);
+  transform: rotate(45deg);
+}
+.brand-sub {
+  margin: 0;
+  color: var(--champagne);
+  font-family: var(--serif);
+  font-size: 17px;
+  letter-spacing: 0.32em;
+}
+/* 內頁的小標（例如「慈惠道場」）：香檳金 */
+.brand-page .eyebrow {
+  color: var(--champagne);
+  letter-spacing: 0.24em;
+}
+.brand-page .hero .lead {
+  margin: 20px 0 0;
+  color: rgba(251, 248, 242, 0.78);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+/* ── 內容 ── */
+.brand-page .content {
+  padding-top: 16px;
+}
+.brand-page h2 {
+  font-size: 21px;
+  letter-spacing: 0.14em;
+}
+.brand-page .hh-intro {
+  padding: 20px 0;
+  border-top: 1px solid var(--gold-hair);
+  border-bottom: 1px solid var(--gold-hair);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.brand-page .lamp-suggest-title {
+  color: var(--gold-ink);
+  letter-spacing: 0.1em;
+}
+
+/* 資料卡片：紙張米色、極細金線、圓角 10px、不加陰影 */
+.brand-page .hh-person,
+.brand-page .hh-pay {
+  background: var(--paper-beige);
+  border: 1px solid var(--gold-hair);
+  border-radius: 10px;
+}
+.brand-page .hh-person {
+  padding: 20px 24px;
+}
+.brand-page .hh-person-name {
+  color: var(--navy);
+}
+.brand-page .hh-facts {
+  color: var(--ink-soft);
+}
+.brand-page .hh-lines {
+  font-size: 17px;
+}
+.brand-page .hh-lines li {
+  border-top: 1px solid var(--gold-hair);
+}
+.brand-page .hh-price {
+  color: var(--navy);
+  font-weight: 500;
+}
+.brand-page .hh-total {
+  margin-top: 24px;
+  background: var(--ivory);
+  border: 1px solid var(--brand-gold);
+  border-radius: 10px;
+}
+.brand-page .hh-total strong {
+  color: var(--gold-ink);
+  font-size: 30px;
+  font-weight: 600;
+}
+.brand-page .hh-done-note {
+  color: var(--gold-ink);
+}
+
+/* 付款：同一套卡片；複製按鈕是暖金細框，「點一下複製」是深藍小標 */
+.brand-page .hh-pay {
+  padding: 20px 24px 24px;
+}
+.brand-page .hh-pay h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--navy);
+  font-size: 19px;
+}
+.pay-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--brand-gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.brand-page .hh-bank dt {
+  color: var(--ink-soft);
+}
+.brand-page .hh-copy {
+  border: 1px solid var(--brand-gold);
+  border-radius: 8px;
+  background: var(--ivory);
+  color: var(--navy);
+  transition: background-color 300ms var(--ease);
+}
+.brand-page .hh-copy:hover {
+  background: #fff;
+}
+.brand-page .hh-copy-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--ivory);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.brand-page #payAmount {
+  font-size: 22px;
+}
+.brand-page .hh-qr {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--gold-hair);
+  border-radius: 8px;
+}
+.brand-page .lamp-msg:empty {
+  min-height: 0;
+  margin: 0;
+}
+.brand-page .lamp-input {
+  border-color: var(--gold-hair);
+  border-radius: 8px;
+  background: var(--ivory);
+}
+
+/* 按鈕：主要深藍底暖白字；次要米白底深藍字細框；只有顏色輕輕換 */
+.brand-page .lamp-btn {
+  border: 1px solid var(--navy);
+  border-radius: 10px;
+  background: var(--navy);
+  color: var(--ivory);
+  transition: background-color 300ms var(--ease), color 300ms var(--ease);
+}
+.brand-page .lamp-btn:hover {
+  background: var(--navy-hover);
+}
+.brand-page .lamp-btn-quiet {
+  border: 1px solid rgba(20, 44, 73, 0.4);
+  background: var(--ivory);
+  color: var(--navy);
+}
+.brand-page .lamp-btn-quiet:hover {
+  background: var(--paper-beige);
+}
+.brand-page .lamp-btn:disabled {
+  border-color: rgba(20, 44, 73, 0.3);
+  background: rgba(20, 44, 73, 0.3);
+}
+
+/* ── 頁尾：深藍 ── */
+.brand-page footer {
+  margin-top: 0;
+  padding: 40px 20px;
+  background: var(--navy);
+  color: rgba(251, 248, 242, 0.72);
+}
+.brand-page footer a {
+  color: var(--champagne);
+}
+
+@keyframes brand-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 手機（LINE 內建瀏覽器）：頁首矮一點、卡片內距留著 */
+@media (max-width: 520px) {
+  .brand-page .hero {
+    padding: 84px 16px 36px;
+  }
+  .brand-logo {
+    height: 80px;
+    margin-bottom: 16px;
+  }
+  .brand-sub {
+    font-size: 15px;
+    letter-spacing: 0.24em;
+  }
+  .brand-page .hh-person,
+  .brand-page .hh-pay {
+    padding: 16px 18px;
+  }
+  .brand-page .hh-intro {
+    font-size: 16px;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-page .hero .hero-text {
+    animation: none;
+  }
+}
