@@ -302,8 +302,11 @@ export function readHouseholdHash(hash) {
   return m ? m[1] : null;
 }
 
-export function lineShare(householdName, url) {
-  const message = `${householdName} 您好，這是您家今年的光明燈登記資料，請點開核對，確認後就可以付款：\n${url}`;
+// 使用者 2026-12-05 指定的文字（test/source-sheet.test.mjs 13f）
+export function lineShare(url) {
+  const message =
+    "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n" +
+    `以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～\n${url}`;
   return `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
 }
 

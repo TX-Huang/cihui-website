@@ -192,10 +192,10 @@ test("13d. 短連結：h/#14 個字，轉回原本的信眾頁", async () => {
 
 // 13e. 2026-12-05 使用者：「有辦法改變我貼出去連結時，顯示的圖片和文字嗎?」選了用網站現有的圖。
 //   - household.html 和 h/ 都有 og:title、og:description、og:image（LINE、FB 貼連結時讀這幾個），兩頁一樣。
-//   - 圖：assets/og-lamp.jpg（首頁道場的燈牆圖裁成 1200×630），網址要寫完整的 https://tx-huang.github.io/cihui-website/…，
+//   - 圖：assets/og-muniang.jpg（使用者給的母娘側面圖裁成 1200×630），網址要寫完整的 https://tx-huang.github.io/cihui-website/…，
 //     檔案小於 300KB（LINE 抓得到）。
 test("13e. 貼連結的預覽：標題、小字、圖", () => {
-  const image = "https://tx-huang.github.io/cihui-website/assets/og-lamp.jpg";
+  const image = "https://tx-huang.github.io/cihui-website/assets/og-muniang.jpg";
   const og = (html, key) => Object.fromEntries([...html.matchAll(/<meta property="og:([\w:]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]))[key];
   const pages = ["../household.html", "../h/index.html"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8"));
   for (const html of pages) {
@@ -205,8 +205,22 @@ test("13e. 貼連結的預覽：標題、小字、圖", () => {
     assert.equal(og(html, "type"), "website");
   }
   for (const key of ["title", "description", "image"]) assert.equal(og(pages[0], key), og(pages[1], key), key);
-  const size = statSync(new URL("../assets/og-lamp.jpg", import.meta.url)).size;
+  const size = statSync(new URL("../assets/og-muniang.jpg", import.meta.url)).size;
   assert.ok(size > 10_000 && size < 300_000, `${size} bytes`);
+});
+
+// 13f. 2026-12-05 使用者：LINE 按鈕的問候訊息改成指定的文字（兩段，中間空一行），最後一行是短網址；不再寫戶名。
+//      預覽圖換成使用者給的「母娘側面.png」（裁成 1200×630 存成 assets/og-muniang.jpg）。
+test("13f. LINE 問候訊息：使用者指定的文字，最後是短網址", async () => {
+  const { lineShare } = await import("../js/household.js");
+  const url = "https://x.github.io/site/h/#0ZVTlSmQZAX0QI";
+  const want =
+    "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n" +
+    "以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～\n" +
+    url;
+  assert.equal(lineShare(url), `https://line.me/R/msg/text/?${encodeURIComponent(want)}`);
+  const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  assert.match(view, /lineShare\(url\)/);
 });
 
 test("13b. 試算表公式錯誤當空白", () => {
