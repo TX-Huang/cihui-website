@@ -171,15 +171,22 @@ test("13d. 短連結：h/#14 個字，轉回原本的信眾頁", async () => {
   const { householdLink, shortLinkTarget } = await import("../js/household.js");
   const admin = "https://x.github.io/site/lamp-admin.html";
   const id = "18422c03b3b1404ba916";
+  // 2026-12-05 使用者：LINE 一直顯示舊的預覽（LINE 照網址記住預覽、不看 # 後面，清快取的 Page Poker 已經關了）
+  //   → 網址加 ?v=2：LINE 當成新網址重抓。以後改預覽就把 v 加一。舊的 h/#… 和 household.html#h=… 照樣能用。
   const url = householdLink(admin, id);
-  assert.match(url, /^https:\/\/x\.github\.io\/site\/h\/#[0-9A-Za-z]{14}$/);
-  assert.ok(url.length <= `https://x.github.io/site/household.html#h=${id}`.length - 20, url);
+  assert.match(url, /^https:\/\/x\.github\.io\/site\/h\/\?v=2#[0-9A-Za-z]{14}$/);
+  assert.ok(url.length <= `https://x.github.io/site/household.html#h=${id}`.length - 16, url);
   assert.equal(shortLinkTarget(url), `https://x.github.io/site/household.html#h=${id}`);
-  assert.equal(shortLinkTarget(url.replace("#", "?demo=1#")), `https://x.github.io/site/household.html?demo=1#h=${id}`);
+  const demo = householdLink(admin, id, true);
+  assert.match(demo, /^https:\/\/x\.github\.io\/site\/h\/\?v=2&demo=1#[0-9A-Za-z]{14}$/);
+  assert.equal(shortLinkTarget(demo), `https://x.github.io/site/household.html?demo=1#h=${id}`);
+  assert.equal(shortLinkTarget(url.replace("?v=2", "")), `https://x.github.io/site/household.html#h=${id}`, "舊的短網址照用");
+  const adminView = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
+  assert.match(adminView, /householdLink\(location\.href, h\.id, location\.search\.includes\("demo=1"\)\)/);
   const ids = ["00000000000000000000", "ffffffffffffffffffff", "0000000000000000000a"];
   for (let i = 0; i < 200; i++) ids.push(Array.from({ length: 20 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join(""));
   for (const x of ids) assert.equal(shortLinkTarget(householdLink(admin, x)), `https://x.github.io/site/household.html#h=${x}`, x);
-  assert.equal(householdLink(admin, "abcDEF1234567890"), "https://x.github.io/site/h/#abcDEF1234567890", "別的編號照原樣");
+  assert.equal(householdLink(admin, "abcDEF1234567890"), "https://x.github.io/site/h/?v=2#abcDEF1234567890", "別的編號照原樣");
   assert.equal(shortLinkTarget("https://x.github.io/site/h/#abcDEF1234567890"), "https://x.github.io/site/household.html#h=abcDEF1234567890");
   const page = readFileSync(new URL("../h/index.html", import.meta.url), "utf8");
   const full = readFileSync(new URL("../household.html", import.meta.url), "utf8");
@@ -230,6 +237,14 @@ test("13f. LINE 問候訊息：使用者指定的文字，最後是短網址", a
   assert.equal(share.searchParams.get("text"), text);
   const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
   assert.match(view, /href: lineShare\(url\), target: "_blank", rel: "noopener" \}/);
+});
+
+// 13g. 2026-12-05 使用者：信眾頁「步驟一 核對資料」上面那塊空白放這段文字（跟 LINE 問候一樣的兩行）。
+//      放在步驟一裡、標題前面：讀到資料才出現（讀不到、連結停用時不出現）。
+test("13g. 信眾頁：步驟一上面放續點的說明", () => {
+  const html = readFileSync(new URL("../household.html", import.meta.url), "utf8");
+  const step = html.match(/<section id="checkStep" hidden>\s*([\s\S]*?)<h2>步驟一/)?.[1] ?? "";
+  assert.match(step, /<p class="hh-intro">新年度光明燈將以續點方式延續道場對慈惠家人的祈福護佑。<br \/>\s*母娘依您家因緣所需，指示點燈項目。若無問題，我們將照此辦理囉～<\/p>/);
 });
 
 test("13b. 試算表公式錯誤當空白", () => {

@@ -374,7 +374,7 @@ function renderList() {
   const byHid = (a, b) => String(a.hid ?? "").localeCompare(String(b.hid ?? ""), "en", { numeric: true });
   for (const h of listed.filter((x) => !filter || x.status === filter).sort(byHid)) {
     // ?demo=1 練習的時候，做出來的連結也要是練習的（不然信眾頁會去讀真的試算表）
-    const url = householdLink(location.href, h.id).replace("#", location.search.includes("demo=1") ? "?demo=1#" : "#");
+    const url = householdLink(location.href, h.id, location.search.includes("demo=1"));
     const copy = el("button", { className: "lamp-btn lamp-btn-quiet hh-small-btn", type: "button" }, "複製");
     copy.addEventListener("click", () => copyText(url, "listMsg"));
     const line = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: lineShare(url), target: "_blank", rel: "noopener" }, "LINE");

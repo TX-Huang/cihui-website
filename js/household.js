@@ -291,11 +291,15 @@ function longId(s) {
   for (const c of s) n = n * 62n + BigInt(B62.indexOf(c));
   return n.toString(16).padStart(20, "0");
 }
-export const householdLink = (base, id) => `${new URL("h/", base).href}#${encodeURIComponent(shortId(id))}`;
+// LINE 照網址記住預覽（不看 # 後面）：改了預覽（household.html、h/ 的 og）就把這個數字加一，LINE 才會重抓（13d）
+const PREVIEW_VERSION = 2;
+export const householdLink = (base, id, demo = false) =>
+  `${new URL("h/", base).href}?v=${PREVIEW_VERSION}${demo ? "&demo=1" : ""}#${encodeURIComponent(shortId(id))}`;
 export function shortLinkTarget(href) {
   const url = new URL(href);
   const id = longId(decodeURIComponent(url.hash.slice(1)));
-  return `${new URL("../household.html", url).href.split("?")[0]}${url.search}#h=${encodeURIComponent(id)}`;
+  const demo = url.searchParams.get("demo") === "1" ? "?demo=1" : "";
+  return `${new URL("../household.html", url).href.split("?")[0]}${demo}#h=${encodeURIComponent(id)}`;
 }
 export function readHouseholdHash(hash) {
   const m = /^#?h=([A-Za-z0-9_-]{8,64})$/.exec(String(hash ?? ""));
