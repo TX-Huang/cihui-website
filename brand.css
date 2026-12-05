@@ -1,20 +1,22 @@
-/* 慈惠道場品牌調性：延續官網 tzuhuii.netlify.app 的深藍＋暖金（2026-12-05「116 年度光明燈 網頁視覺設計調整規範」）。
-   載在 pages.css 後面，<body class="brand-page"> 的頁面才用。規格檢查：test/brand.test.mjs */
+/* ?????隤踵改?撱嗥?摰雯 tzuhuii.netlify.app嚗?026-12-05??16 撟游漲????蝬脤?閬死閮剛?隤踵閬?????   ??憭拐蝙?刻?瘛梯?憭芣????寧摰雯?誑瘥??箸?畾萇?瘛箄隤選?蝐喟?????楛??典摮?銝餉?????   頛 pages.css 敺嚗?body class="brand-page"> ???Ｘ??具??潭炎?伐?test/brand.test.mjs */
 :root {
+  --cream: #fdf8ee;
+  --cream-deep: #f1e8d9;
+  --glow: rgba(236, 208, 160, 0.55);
   --navy: #142c49;
   --navy-hover: #1e3d62;
   --brand-gold: #be9660;
   --champagne: #e6cb9c;
   --ivory: #fbf8f2;
   --paper-beige: #f4eee4;
-  --gold-ink: #7d5a2b; /* 金色的字：#BE9660 在米白上對比只有 2.6，字要用這個（對比 6.1） */
+  --gold-ink: #7d5a2b; /* ???嚗?BE9660 ?函掖?賭?撠??芣? 2.6嚗?閬??撠? 6.1嚗?*/
   --gold-hair: rgba(190, 150, 96, 0.45);
   --ink: #1f2b3a;
   --ink-soft: #566170;
 }
 
 html:has(body.brand-page) {
-  background: var(--navy);
+  background: var(--cream-deep);
 }
 body.brand-page {
   --text: var(--ink);
@@ -25,7 +27,7 @@ body.brand-page {
   --paper: var(--ivory);
   --paper-light: var(--paper-beige);
   --card: var(--paper-beige);
-  --brush: var(--serif); /* 規範第四節：標題用明體，不用書法字 */
+  --brush: var(--serif); /* 閬?蝚砍?蝭嚗?憿??嚗??冽瘜? */
   --read: var(--sans);
   color: var(--ink);
   background: var(--ivory);
@@ -41,38 +43,39 @@ body.brand-page {
   color: var(--navy);
 }
 
-/* ── 選單：在深藍頁首上，改成深藍玻璃、香檳金字 ── */
+/* ?? ?詨嚗掖?賜?摮???? ?? */
 .brand-page .pill {
-  background: rgba(20, 44, 73, 0.72);
+  background: rgba(253, 248, 238, 0.82);
   border-color: var(--gold-hair);
 }
 .brand-page .pill a {
-  color: rgba(251, 248, 242, 0.82);
+  color: var(--ink-soft);
 }
 .brand-page .pill a:hover {
-  color: var(--ivory);
-  background: rgba(251, 248, 242, 0.08);
+  color: var(--navy);
+  background: rgba(190, 150, 96, 0.12);
 }
 .brand-page .pill .brand {
-  color: var(--champagne);
+  color: var(--gold-ink);
 }
 
-/* ── 頁首：深藍底、道場實景淡淡地在後面；LOGO、金線、標題置中對稱 ── */
+/* ?? ??嚗掖?賢??椰銝???????LOGO??蝺?憿蔭銝剖?蝔??? */
 .brand-page .hero {
   height: auto;
   min-height: 0;
   max-height: none;
   align-items: center;
   padding: 96px 20px 48px;
-  background: var(--navy);
+  background:
+    radial-gradient(ellipse 60% 70% at 18% 22%, var(--glow), transparent 70%),
+    linear-gradient(135deg, var(--cream) 45%, var(--cream-deep));
   text-align: center;
 }
 .brand-page .hero .hero-img {
-  background: url("assets/brand-temple.jpg") center 60% / cover no-repeat;
-  opacity: 0.22;
+  display: none;
 }
 .brand-page .hero::after {
-  background: linear-gradient(to bottom, rgba(20, 44, 73, 0.55), rgba(20, 44, 73, 0.2) 45%, rgba(20, 44, 73, 0.85));
+  content: none;
 }
 .brand-page .hero .hero-text {
   z-index: 2;
@@ -82,12 +85,13 @@ body.brand-page {
 .brand-logo {
   display: block;
   width: auto;
-  height: 104px;
-  margin: 0 auto 20px;
+  height: 128px;
+  margin: 0 auto 24px;
+  filter: drop-shadow(0 2px 3px rgba(110, 80, 35, 0.3)); /* 金色 LOGO 在米白上太淡：跟參考圖一樣墊一點點影子 */
 }
 .brand-page .hero h1 {
   margin: 0;
-  color: var(--ivory);
+  color: var(--navy);
   font-size: clamp(30px, 6vw, 42px);
   letter-spacing: 0.16em;
   line-height: 1.35;
@@ -114,24 +118,24 @@ body.brand-page {
 }
 .brand-sub {
   margin: 0;
-  color: var(--champagne);
+  color: var(--gold-ink);
   font-family: var(--serif);
   font-size: 17px;
   letter-spacing: 0.32em;
 }
-/* 內頁的小標（例如「慈惠道場」）：香檳金 */
+/* ?折???璅?靘??????氬?嚗??脣?摮?*/
 .brand-page .eyebrow {
-  color: var(--champagne);
+  color: var(--gold-ink);
   letter-spacing: 0.24em;
 }
 .brand-page .hero .lead {
   margin: 20px 0 0;
-  color: rgba(251, 248, 242, 0.78);
+  color: var(--ink-soft);
   font-size: 15px;
   letter-spacing: 0.08em;
 }
 
-/* ── 內容 ── */
+/* ?? ?批捆 ?? */
 .brand-page .content {
   padding-top: 16px;
 }
@@ -154,7 +158,7 @@ body.brand-page {
   letter-spacing: 0.1em;
 }
 
-/* 資料卡片：紙張米色、極細金線、圓角 10px、不加陰影 */
+/* 鞈??∠?嚗?撘萇掖?脯扔蝝圈?蝺?閫?10px???敶?*/
 .brand-page .hh-person,
 .brand-page .hh-pay {
   background: var(--paper-beige);
@@ -195,7 +199,7 @@ body.brand-page {
   color: var(--gold-ink);
 }
 
-/* 付款：同一套卡片；複製按鈕是暖金細框，「點一下複製」是深藍小標 */
+/* 隞狡嚗?銝憟??銴ˊ???舀??敦獢???銝銝?鋆賬瘛梯?撠? */
 .brand-page .hh-pay {
   padding: 20px 24px 24px;
 }
@@ -256,7 +260,7 @@ body.brand-page {
   background: var(--ivory);
 }
 
-/* 按鈕：主要深藍底暖白字；次要米白底深藍字細框；只有顏色輕輕換 */
+/* ??嚗蜓閬楛???摮?甈∟?蝐喟摨楛??蝝唳?嚗???脰?頛? */
 .brand-page .lamp-btn {
   border: 1px solid var(--navy);
   border-radius: 10px;
@@ -280,15 +284,16 @@ body.brand-page {
   background: rgba(20, 44, 73, 0.3);
 }
 
-/* ── 頁尾：深藍 ── */
+/* ?? ?偏嚗楛???? */
 .brand-page footer {
   margin-top: 0;
   padding: 40px 20px;
-  background: var(--navy);
-  color: rgba(251, 248, 242, 0.72);
+  background: var(--cream-deep);
+  border-top: 1px solid var(--gold-hair);
+  color: var(--ink-soft);
 }
 .brand-page footer a {
-  color: var(--champagne);
+  color: var(--gold-ink);
 }
 
 @keyframes brand-fade {
@@ -302,13 +307,13 @@ body.brand-page {
   }
 }
 
-/* 手機（LINE 內建瀏覽器）：頁首矮一點、卡片內距留著 */
+/* ??嚗INE ?批遣?汗?剁?嚗?擐銝暺?頝???*/
 @media (max-width: 520px) {
   .brand-page .hero {
     padding: 84px 16px 36px;
   }
   .brand-logo {
-    height: 80px;
+    height: 96px;
     margin-bottom: 16px;
   }
   .brand-sub {

@@ -105,8 +105,27 @@ test("14j. 每一頁都用同一套品牌調性：brand.css、深藍頁首、明
   assert.match(body, /--brush:\s*var\(--serif\)/, "原本用毛筆字的標題改明體");
   assert.match(body, /--read:\s*var\(--sans\)/, "內文改黑體");
   const hero = rule(css(), ".brand-page .hero");
-  assert.match(hero, /background:\s*var\(--navy\)/);
   assert.match(hero, /text-align:\s*center/, "對稱置中");
+});
+
+// 2026-12-05 使用者：深藍太沉重，「配色先照這個圖片走」——官網「以母娘為根」那段：
+// 米白底、左上角暖金光暈、金色 LOGO、深藍標題字、金色小字和細線。深藍只留在字和主要按鈕
+test("14k. 淺色調：頁首米白加金色光暈、不用深藍底；標題深藍字；頁尾、選單也是淺色", () => {
+  const sheet = css();
+  const root = rule(sheet, ":root").toLowerCase();
+  assert.match(root, /--cream:\s*#fdf8ee;/);
+  assert.match(root, /--cream-deep:\s*#f1e8d9;/);
+  const hero = rule(sheet, ".brand-page .hero");
+  assert.match(hero, /radial-gradient\([^;]*var\(--glow\)/, "暖金光暈");
+  assert.match(hero, /var\(--cream\)/);
+  assert.doesNotMatch(hero, /var\(--navy\)/, "頁首不是深藍底");
+  assert.match(rule(sheet, ".brand-page .hero .hero-img"), /display:\s*none/, "不放道場照片（參考圖只有光暈和 LOGO）");
+  assert.match(rule(sheet, ".brand-page .hero h1"), /color:\s*var\(--navy\)/);
+  const footer = rule(sheet, ".brand-page footer");
+  assert.match(footer, /background:\s*var\(--cream-deep\)/);
+  assert.doesNotMatch(footer, /var\(--navy\)/);
+  assert.doesNotMatch(rule(sheet, ".brand-page .pill"), /20, 44, 73/, "選單不是深藍玻璃");
+  assert.doesNotMatch(rule(sheet, "html:has(body.brand-page)"), /var\(--navy\)/);
 });
 
 // 暖金 #BE9660 在米白上對比只有 2.6（WCAG 一般字要 4.5）：金色的字用深一點的金
