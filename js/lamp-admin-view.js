@@ -377,7 +377,7 @@ function renderList() {
     const url = householdLink(location.href, h.id).replace("#", location.search.includes("demo=1") ? "?demo=1#" : "#");
     const copy = el("button", { className: "lamp-btn lamp-btn-quiet hh-small-btn", type: "button" }, "複製");
     copy.addEventListener("click", () => copyText(url, "listMsg"));
-    const line = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: lineShare(url), target: "_blank", rel: "noopener noreferrer" }, "LINE");
+    const line = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: lineShare(url), target: "_blank", rel: "noopener" }, "LINE");
     const open = el("a", { className: "lamp-btn lamp-btn-quiet hh-small-btn", href: url }, "看");
     const status = el("span", { className: `hh-status hh-status-${Object.keys(STATUS).find((k) => STATUS[k] === h.status) ?? "pending"}` }, h.status);
     body.append(

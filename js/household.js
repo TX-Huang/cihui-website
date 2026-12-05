@@ -302,12 +302,11 @@ export function readHouseholdHash(hash) {
   return m ? m[1] : null;
 }
 
-// 使用者 2026-12-05 指定的文字（test/source-sheet.test.mjs 13f）
+// 使用者 2026-12-05 指定的文字。LINE 的分享頁把 url 接在文字後面（line.me/R/msg/text/ 在電腦上會拿來源網址當 url，
+// 所以直接連分享頁、url 放短網址；test/source-sheet.test.mjs 13f）
 export function lineShare(url) {
-  const message =
-    "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n" +
-    `以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～\n${url}`;
-  return `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+  const text = "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～";
+  return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
 }
 
 // 信眾看到的每一行：「大燈・生意興隆　NT$ 3,600」

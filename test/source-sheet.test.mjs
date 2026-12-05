@@ -214,16 +214,17 @@ test("13e. 貼連結的預覽：標題、小字、圖", () => {
 test("13f. LINE 問候訊息：使用者指定的文字，最後是短網址", async () => {
   const { lineShare } = await import("../js/household.js");
   const url = "https://x.github.io/site/h/#0ZVTlSmQZAX0QI";
-  const want =
-    "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n" +
-    "以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～\n" +
-    url;
-  assert.equal(lineShare(url), `https://line.me/R/msg/text/?${encodeURIComponent(want)}`);
+  const text = "隨著慈惠道場弘道使命的提升，母娘慈旨光明燈將以續點方式，延續護佑。\n\n以下為新年度續燈項目，敬請確認；若無須調整，我們將依此為您辦理囉～";
+  // 使用者截圖：訊息最後多一行「https://tx-huang.github.io/」。查過：line.me/R/msg/text/ 在電腦上會轉到
+  // social-plugins.line.me/lineit/share?url=<來源網址>&text=…，LINE 把 url 接在訊息後面（來源網址只有網域）；
+  // 不送來源網址時 url 是空的，就進不了聊天室（使用者：「現在好像沒辦法點進聊天室了」）。
+  // → 直接連到分享頁，url 放這一戶的短網址：訊息 = 文字 + 短網址，只出現一次。
+  const share = new URL(lineShare(url));
+  assert.equal(share.origin + share.pathname, "https://social-plugins.line.me/lineit/share");
+  assert.equal(share.searchParams.get("url"), url);
+  assert.equal(share.searchParams.get("text"), text);
   const view = readFileSync(new URL("../js/lamp-admin-view.js", import.meta.url), "utf8");
-  assert.match(view, /lineShare\(url\)/);
-  // 使用者截圖：訊息最後多一行「https://tx-huang.github.io/」＝瀏覽器送給 LINE 的來源網址（只有網域），LINE 把它接在後面。
-  // LINE 按鈕不送來源網址（noreferrer）
-  assert.match(view, /href: lineShare\(url\), target: "_blank", rel: "noopener noreferrer"/);
+  assert.match(view, /href: lineShare\(url\), target: "_blank", rel: "noopener" \}/);
 });
 
 test("13b. 試算表公式錯誤當空白", () => {
