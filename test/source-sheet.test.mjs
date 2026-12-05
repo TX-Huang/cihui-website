@@ -14,7 +14,7 @@
 //      價錢寫死 3600／1800（網頁和試算表都是），「設定」不再有大燈價錢、小燈價錢（有也不看）；管理頁不再連到做登記連結的頁。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { readRows, guessBreaks, guessSizes, groupHouseholds, checkImport, householdTotal } from "../js/household.js";
 import { createStore } from "../js/lamp-store.js";
 import { loadScript } from "./fake-sheet.mjs";
@@ -188,6 +188,25 @@ test("13d. 短連結：h/#14 個字，轉回原本的信眾頁", async () => {
   assert.match(page, /<meta name="robots" content="noindex"/);
   assert.match(page, /import \{ shortLinkTarget \} from "\.\.\/js\/household\.js\?v=\w+"/, "帶版本：瀏覽器存著舊版也拿新的");
   assert.match(page, /location\.replace\(shortLinkTarget\(location\.href\)\)/);
+});
+
+// 13e. 2026-12-05 使用者：「有辦法改變我貼出去連結時，顯示的圖片和文字嗎?」選了用網站現有的圖。
+//   - household.html 和 h/ 都有 og:title、og:description、og:image（LINE、FB 貼連結時讀這幾個），兩頁一樣。
+//   - 圖：assets/og-lamp.jpg（首頁道場的燈牆圖裁成 1200×630），網址要寫完整的 https://tx-huang.github.io/cihui-website/…，
+//     檔案小於 300KB（LINE 抓得到）。
+test("13e. 貼連結的預覽：標題、小字、圖", () => {
+  const image = "https://tx-huang.github.io/cihui-website/assets/og-lamp.jpg";
+  const og = (html, key) => Object.fromEntries([...html.matchAll(/<meta property="og:([\w:]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]))[key];
+  const pages = ["../household.html", "../h/index.html"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8"));
+  for (const html of pages) {
+    assert.equal(og(html, "image"), image);
+    assert.equal(og(html, "title"), html.match(/<title>([^<]*)<\/title>/)?.[1]);
+    assert.equal(og(html, "description"), html.match(/<meta name="description" content="([^"]*)"/)?.[1]);
+    assert.equal(og(html, "type"), "website");
+  }
+  for (const key of ["title", "description", "image"]) assert.equal(og(pages[0], key), og(pages[1], key), key);
+  const size = statSync(new URL("../assets/og-lamp.jpg", import.meta.url)).size;
+  assert.ok(size > 10_000 && size < 300_000, `${size} bytes`);
 });
 
 test("13b. 試算表公式錯誤當空白", () => {
