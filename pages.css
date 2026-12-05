@@ -418,6 +418,12 @@ p {
 .hh-fact {
   display: block;
 }
+#loadMsg:empty {
+  display: none;
+}
+#checkStep {
+  margin-top: 24px;
+}
 .hh-intro {
   margin: 0 0 32px;
   line-height: 1.9;

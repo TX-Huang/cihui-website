@@ -247,6 +247,14 @@ test("13g. 信眾頁：步驟一上面放續點的說明", () => {
   assert.match(step, /<p class="hh-intro">新年度光明燈將以續點方式延續道場對慈惠家人的祈福護佑。<br \/>\s*母娘依您家因緣所需，指示點燈項目。若無問題，我們將照此辦理囉～<\/p>/);
 });
 
+// 13h. 2026-12-05 使用者截圖：標題和說明之間空太大。來源：讀完後空的「讀取中」那行還佔高度，加上 section 預設上方 56px。
+test("13h. 信眾頁：讀完後空的訊息不佔位，步驟一上方不留大空白", () => {
+  const css = readFileSync(new URL("../pages.css", import.meta.url), "utf8");
+  assert.match(css, /#loadMsg:empty\s*\{\s*display:\s*none;?\s*\}/);
+  assert.match(css, /#checkStep\s*\{\s*margin-top:\s*(\d+)px;?\s*\}/);
+  assert.ok(Number(css.match(/#checkStep\s*\{\s*margin-top:\s*(\d+)px/)[1]) <= 24);
+});
+
 test("13b. 試算表公式錯誤當空白", () => {
   const errors = ["#VALUE!", "#REF!", "#N/A", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#ERROR!"];
   const { records } = readRows([HEAD, ...errors.map((e, i) => row(`H0010${i}`, `人${i}`, "家運昌隆", "3600", "巳", e))]);
