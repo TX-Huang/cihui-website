@@ -4,18 +4,18 @@
 //
 // 2026-11-26 使用者：「Excel 匯入信眾與家戶資料 → 系統自動建立各戶登記資料 → 產生專屬登記與付款連結 →
 // 信眾核對資料是否正確，點選確認即為同意 → 選擇支付方式並付款 → 核對款項並更新登記狀態」；
-// 大燈 3600、小燈 1800；一戶一個連結；先做轉帳，綠界之後接；祭改「功能可以先做好」。
+// 大燈 3600、小燈 1200（見下面「價錢」）；一戶一個連結；先做轉帳，綠界之後接；祭改「功能可以先做好」。
 // Excel 一列一盞燈；一家人「每列都寫地址，同地址就是一家，甚至有的地址不一樣，只有順序排在一起」
 // → 系統先猜（地址換了 = 下一戶），樞理在匯入畫面上自己合併、分開。
 // 2026-11-26 拿到實際資料以後：
 // - 戶號（使用者：「用 H001」）：一戶一個、永遠不改、不重複用，新的一戶往後加。Excel 有「戶號」欄就照戶號分戶（不用猜）。
 //   戶號只給樞理用；信眾的連結還是另外一串亂碼（H001 太好猜）。
-// - 價錢：大燈 3600、小燈 1800（2026-12-04 改；之前說過 1200）。同一個名目（例如身體健康）有時大有時小 → 大小照每一列的「金額」，不照名目。
+// - 價錢：大燈 3600、小燈 1200（2026-12-04 曾改 1800，2026-12-05 新試算表寫 1200，使用者：「改成 1200」）。同一個名目（例如身體健康）有時大有時小 → 大小照每一列的「金額」，不照名目。
 // - 實際的 Excel 第一欄是「輔助A」（名字＋數字），名字在後面那個沒有標題的欄。
 
-// 大燈、小燈的價錢寫死（使用者 2026-12-04：「大燈固定3600 小燈固定1800」，test/source-sheet.test.mjs 11i）；
+// 大燈、小燈的價錢寫死（使用者 2026-12-05：小燈「改成 1200」，test/source-sheet.test.mjs 11i、13a）；
 // jigai 0：祭改另計（不算進這次的錢），祭改價錢還是看試算表「設定」
-export const DEFAULT_PRICES = { big: 3600, small: 1800, jigai: 0 };
+export const DEFAULT_PRICES = { big: 3600, small: 1200, jigai: 0 };
 export const HID_RE = /^H\d{3,}$/; // 戶號：H001、H002…
 export const CARD_FEE_RATE = 0.028; // 信用卡：金流頁面上加 2.8%
 export const SIZE_NAMES = { big: "大燈", small: "小燈" };
@@ -38,6 +38,9 @@ const HEADERS = [
 
 const text = (v) => String(v ?? "").replace(/ /g, " ").trim();
 const squeeze = (v) => text(v).replace(/\s+/g, "");
+// 試算表公式算錯時顯示的字當空白（test/source-sheet.test.mjs 13b）
+const SHEET_ERROR = /^#(VALUE!|REF!|N\/A|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!)$/;
+const cell = (v) => (SHEET_ERROR.test(text(v)) ? "" : text(v));
 
 // 找標題那一列（前 15 列裡第一個像標題的）：{ at: 第幾列, cols: { name: 0, lamp: 3, … } }；找不到：null
 export function findHeader(rows) {
@@ -91,7 +94,7 @@ export function readRows(rows) {
   const { at, cols } = header;
   // 「0」當作空白（實際檔案公司的生日、時辰是公式算出來的 0，Excel 上看起來是空的）
   const get = (row, key) => {
-    const v = key in cols ? text(row[cols[key]]) : "";
+    const v = key in cols ? cell(row[cols[key]]) : "";
     return v === "0" ? "" : v;
   };
   const records = [];
@@ -149,7 +152,7 @@ export function guessBreaks(records) {
   });
 }
 
-// 這盞燈是大燈還是小燈：先看 Excel 的金額（3600 大、1800 小；實際資料同一個名目有大有小）；
+// 這盞燈是大燈還是小燈：先看 Excel 的金額（3600 大、1200 小；實際資料同一個名目有大有小）；
 // 沒寫金額 → 照燈的名目；都不知道：null（樞理要選）
 export function guessSize(lampName, amount, catalog, prices = DEFAULT_PRICES) {
   if (amount === prices.big) return "big";

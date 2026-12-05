@@ -113,19 +113,52 @@ test("11h. 管理頁沒有選 Excel 檔，也不載入讀 Excel 的工具", () =
   assert.doesNotMatch(view, /excelFile|xlsx|XLSX/);
 });
 
-test("11i. 大燈固定 3600、小燈固定 1800：網頁和試算表一樣，設定裡的價錢不看", async () => {
+test("11i. 大燈固定 3600、小燈固定 1200（13a 改）：網頁和試算表一樣，設定裡的價錢不看", async () => {
   const { DEFAULT_PRICES } = await import("../js/household.js");
-  assert.deepEqual([DEFAULT_PRICES.big, DEFAULT_PRICES.small], [3600, 1800]);
+  assert.deepEqual([DEFAULT_PRICES.big, DEFAULT_PRICES.small], [3600, 1200]);
   const gs = loadScript();
-  gs.sheets.get("設定").appendRow(["小燈價錢", "1200"]);
+  gs.sheets.get("設定").appendRow(["小燈價錢", "1800"]);
   const out = gs.post({ action: "listHouseholds", password: "pw" });
-  assert.deepEqual([out.prices.big, out.prices.small], [3600, 1800]);
+  assert.deepEqual([out.prices.big, out.prices.small], [3600, 1200]);
   const names = gs.sheets.get("設定").rows.map((r) => r[0]);
   assert.ok(!names.includes("大燈價錢"), "不再自動補大燈價錢");
   const made = gs.post({ action: "importHouseholds", password: "pw", households: [{ hid: "H001", name: "甲", address: "", people: [{ name: "甲", lamps: [{ name: "家運昌隆", size: "big" }, { name: "身體健康", size: "small" }], jigai: [] }] }] });
-  assert.equal(gs.post({ action: "listHouseholds", password: "pw" }).households.find((h) => h.id === made.made[0].id).total, 5400);
+  assert.equal(gs.post({ action: "listHouseholds", password: "pw" }).households.find((h) => h.id === made.made[0].id).total, 4800);
   const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /lamp-link\.html/, "管理頁不再連到做登記連結的頁");
+});
+
+// 13. 2026-12-05 使用者給了試算表新格式：祭改項目後面多一個沒標題的欄（地址從 I 欄到 J 欄）、uid 7 位數（H132501）、
+//     小燈金額寫 1200；使用者：「改成 1200」。祭改項目欄有些格子是公式錯誤「#VALUE!」。
+// 規格：
+//   a. 小燈 1200：新格式的表讀得進來，1200 猜成小燈、3600 大燈，匯入前檢查不擋；管理頁說明寫 1200。
+//   b. 試算表公式錯誤（#VALUE!、#REF!、#N/A…）當空白：不會變成祭改項目、地址或名字。
+test("13a. 新格式：多一個空欄、7 位數 uid、小燈 1200 讀得進來", async () => {
+  const { DEFAULT_PRICES } = await import("../js/household.js");
+  const head = ["uid", "", "生 日", "時辰", "光明燈項目", "生肖", "祭改項目", "", "", "地 址", "金額"];
+  const line = (uid, name, lamp, amount, jigai = "") => [uid, name, "", "", lamp, "羊", jigai, "太歲當頭 安太歲", "49歲", "彰化縣1號", amount];
+  const { records, error } = readRows([head, line("H132501", "某某公司", "生意興隆", "3600"), line("H132502", "甲", "元神光采", "1200", "羊逢九")]);
+  assert.equal(error, null);
+  assert.deepEqual(records.map((r) => [r.uid, r.hid, r.address, r.jigai]), [
+    ["H132501", "H1325", "彰化縣1號", []],
+    ["H132502", "H1325", "彰化縣1號", ["羊逢九"]]
+  ]);
+  const sizes = records.map((r) => guessSizes(r, {}, DEFAULT_PRICES));
+  assert.deepEqual(sizes, [["big"], ["small"]]);
+  const homes = groupHouseholds(records, guessBreaks(records), sizes);
+  assert.equal(checkImport(homes).error, null);
+  assert.equal(householdTotal(homes[0], DEFAULT_PRICES).total, 4800);
+  const html = readFileSync(new URL("../lamp-admin.html", import.meta.url), "utf8");
+  assert.match(html, /金額 3600 是大燈、1200 是小燈/);
+});
+
+test("13b. 試算表公式錯誤當空白", () => {
+  const errors = ["#VALUE!", "#REF!", "#N/A", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#ERROR!"];
+  const { records } = readRows([HEAD, ...errors.map((e, i) => row(`H0010${i}`, `人${i}`, "家運昌隆", "3600", "巳", e))]);
+  assert.equal(records.length, errors.length);
+  assert.ok(records.every((r) => r.jigai.length === 0), JSON.stringify(records.map((r) => r.jigai)));
+  const named = readRows([HEAD, row("H00101", "甲", "家運昌隆", "3600"), row("H00101", "#VALUE!", "身體健康", "1200")]).records;
+  assert.equal(named[1].name, "甲", "名字是錯誤：當作空白，跟上一列同一個人");
 });
 
 // 11j. 2026-12-04 使用者：「名單很長的話，這個按鈕要滑到最下面才能點」「建立後，我也希望他直接跳到各戶連結與付款那邊」

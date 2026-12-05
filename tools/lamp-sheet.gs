@@ -21,7 +21,7 @@
 //   「異動紀錄」（2026-11-29）：每次匯入、更新、作廢、收款、退款都寫一列：時間、動作、戶號、狀態和金額前後。
 //   「設定」：A 欄名稱、B 欄值。第一次會自己補上：祭改價錢（空的＝另計）、
 //            銀行名稱、銀行代碼、帳號、戶名、信用卡手續費 2.8%、收款條碼圖片網址。轉帳資料請樞理自己填。
-//   大燈 3600、小燈 1800 寫在程式裡（LAMP_PRICES），「設定」裡的大燈價錢、小燈價錢不看。
+//   大燈 3600、小燈 1200 寫在程式裡（LAMP_PRICES），「設定」裡的大燈價錢、小燈價錢不看。
 
 const SHEET = "登記";
 const NAMES = "燈的名目";
@@ -227,8 +227,8 @@ function afterReport(home, last5) {
 const CHANGES = "異動紀錄";
 const CHANGE_HEADER = ["時間", "動作", "戶號", "編號", "狀態（前）", "狀態（後）", "應付（前）", "應付（後）", "已收（前）", "已收（後）", "備註"];
 const SIZE_NAMES = { big: "大燈", small: "小燈" };
-// 寫死（使用者 2026-12-04：「大燈固定3600 小燈固定1800」），跟 js/household.js 的 DEFAULT_PRICES 一樣（test/source-sheet.test.mjs 11i）
-const LAMP_PRICES = { big: 3600, small: 1800 };
+// 寫死（使用者 2026-12-05：小燈「改成 1200」），跟 js/household.js 的 DEFAULT_PRICES 一樣（test/source-sheet.test.mjs 11i、13a）
+const LAMP_PRICES = { big: 3600, small: 1200 };
 const COL = {}; // 「家戶」每一欄是第幾欄（1 開始）
 HOME_HEADER.forEach((h, i) => (COL[h] = i + 1));
 // 設定分頁：A 欄名稱、B 欄值。沒有的自己補上（B1 原本就是密碼）

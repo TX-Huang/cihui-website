@@ -72,12 +72,12 @@ async function scenario(api) {
   await snap("錢在路上再匯入：跳過", await api.importHouseholds([home("H001", ["big"])]));
   await snap("錢在路上不能作廢", await api.voidOne(ids.H001));
   await snap("收款金額不對：不收", await api.markPaid(ids.H001, true, 4800));
-  await snap("H001 收 1800", await api.markPaid(ids.H001, true, 1800));
+  await snap("H001 收 1200", await api.markPaid(ids.H001, true, 1200));
   await snap("改回未收", await api.markPaid(ids.H001, false));
-  await snap("再收 1800", await api.markPaid(ids.H001, true, 1800));
+  await snap("再收 1200", await api.markPaid(ids.H001, true, 1200));
   await snap("H001 減成一盞大燈：待退款", await api.importHouseholds([home("H001", ["big"])]));
   await snap("退款金額不對：不記", await api.refund(ids.H001, 1));
-  await snap("退 1800", await api.refund(ids.H001, 1800));
+  await snap("退 1200", await api.refund(ids.H001, 1200));
   await snap("退過款不能改回未收", await api.markPaid(ids.H001, false));
   await snap("全部作廢", await api.voidAll());
   await snap("作廢的不能同意", await api.confirm(ids.H002));
@@ -99,7 +99,7 @@ test("10i. Apps Script 用假的試算表真的跑：跟試用模式每一步都
   const last = Object.fromEntries(fromSheet.steps.at(-1)[3].map(([hid, status, total, paid]) => [hid, { status, total, paid }]));
   assert.deepEqual(last.H001, { status: STATUS.voided, total: 3600, paid: 0 });
   assert.deepEqual(last.H002, { status: STATUS.pending, total: 3600, paid: 0 });
-  assert.deepEqual(last.H003, { status: STATUS.pending, total: 1800, paid: 0 });
+  assert.deepEqual(last.H003, { status: STATUS.pending, total: 1200, paid: 0 });
   // 明細：更新過的戶只剩最新的那幾盞燈（舊的刪掉、沒有重複）
   const h1 = (await sheet.load(fromSheet.ids.H001)).household;
   assert.deepEqual(h1.people.map((p) => p.lamps.length), [1]);
