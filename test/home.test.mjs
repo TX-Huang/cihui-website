@@ -14,6 +14,8 @@
 //     要求減少透明的人改實心。
 // H8. 動畫都慢、小：淡入位移不超過 16px、時間至少 0.8 秒；滑過只浮起 2–3px。（記憶：優雅不躁動）
 // H9. 以前首頁的程式、樣式、圖都拿掉了，沒有東西還連到它們。
+// H10. 大標題「慈惠道場」用使用者選的 4 號字體 Kaisei HarunoUmi 700（2026-12-06，docs/previews/title-fonts.html）：
+//      Google Fonts 只下載這四個字（text=），缺字或載不到時退回原本的宋體；不讓瀏覽器自己加粗。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -124,4 +126,14 @@ test("H9. 以前首頁的程式拿掉了，沒有頁面還連到", () => {
     assert.doesNotMatch(page, /崇羲篆體/, `${f}：首頁沒有匾額了，不用再標匾額字型`);
   }
   assert.doesNotMatch(read("index.html"), /Yuji\+Boku|LXGW/, "首頁不載毛筆字、楷書");
+});
+
+test("H10. 大標題用 4 號字體 Kaisei HarunoUmi 700，只下載這四個字", () => {
+  const page = raw();
+  const want = `https://fonts.googleapis.com/css2?family=Kaisei+HarunoUmi:wght@700&text=${encodeURIComponent("慈惠道場")}&display=swap`;
+  assert.ok(page.includes(`href="${want}"`), "載入 Kaisei HarunoUmi 700，只要這四個字");
+  const h1 = css().match(/\.hero h1\s*\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(h1, /font-family:\s*"Kaisei HarunoUmi",\s*var\(--serif\)/, "缺字退回宋體");
+  assert.match(h1, /font-weight:\s*700/);
+  assert.match(h1, /font-synthesis:\s*none/);
 });
