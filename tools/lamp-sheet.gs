@@ -122,6 +122,8 @@ function doGet(e) {
     return answer({ ok: true, big: names.big, small: names.small });
   }
   if (e && e.parameter && e.parameter.action === "household") return getHousehold(e.parameter.id);
+  const celebration = typeof celebrationGet === "function" ? celebrationGet(e && e.parameter) : null; // 堂慶（tools/celebration-sheet.gs）
+  if (celebration) return celebration;
   return answer({ ok: false, error: "unknown" });
 }
 
@@ -146,6 +148,8 @@ function doPost(e) {
   if (action === "voidAll") return voidAll(data);
   if (action === "refundHousehold") return refundHousehold(data);
   if (action === "sourceRows") return sourceRows(data);
+  const celebration = typeof celebrationAction === "function" ? celebrationAction(data) : null; // 堂慶（tools/celebration-sheet.gs）
+  if (celebration) return celebration;
   const asset = typeof assetAction === "function" ? assetAction(data) : null; // 素材後台（tools/asset-sheet.gs）
   if (asset) return asset;
   return answer({ ok: false, error: "unknown" });
@@ -527,7 +531,7 @@ function linesSheet() {
 }
 
 // 資料來源（test/source-sheet.test.mjs 11e，要密碼）：系統以外的分頁照畫面上看到的字整張給管理頁，管理頁用匯入 Excel 的同一套規則讀
-const SYSTEM_TABS = [SHEET, NAMES, SETTINGS, HOMES, LINES, CHANGES];
+const SYSTEM_TABS = [SHEET, NAMES, SETTINGS, HOMES, LINES, CHANGES, "堂慶場次", "堂慶邀請"];
 const SOURCE_MAX_ROWS = 5000;
 const SOURCE_MAX_COLS = 30;
 function sourceRows(data) {

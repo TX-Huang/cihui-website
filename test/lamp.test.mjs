@@ -92,7 +92,8 @@ test("5/8/11. the Google Sheet script", () => {
   const kinds = [...doPost.matchAll(/action === "(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(kinds, ["login", "setLamps", "register", "importHouseholds", "listHouseholds", "markPaid", "confirmHousehold", "reportPayment", "voidHousehold", "unvoidHousehold", "voidAll", "refundHousehold", "sourceRows"], "only these kinds of request (household ones from test/household.test.mjs, sourceRows from test/source-sheet.test.mjs)");
   // 2026-12-05：素材後台的動作交給 tools/asset-sheet.gs 的 assetAction（只認它自己那幾個，其他回 null；test/asset-admin.test.mjs）
-  assert.match(doPost, /return sourceRows\(data\);\s*const asset = typeof assetAction === "function" \? assetAction\(data\) : null;[^\n]*\n\s*if \(asset\) return asset;\s*return answer\(\{ ok: false, error: "unknown" \}\)/, "anything else is refused");
+  // 2026-12-06：堂慶的動作先交給 tools/celebration-sheet.gs 的 celebrationAction（同樣只認自己的，其他回 null；test/celebration-run.test.mjs）
+  assert.match(doPost, /return sourceRows\(data\);\s*const celebration = typeof celebrationAction === "function" \? celebrationAction\(data\) : null;[^\n]*\n\s*if \(celebration\) return celebration;\s*const asset = typeof assetAction === "function" \? assetAction\(data\) : null;[^\n]*\n\s*if \(asset\) return asset;\s*return answer\(\{ ok: false, error: "unknown" \}\)/, "anything else is refused");
   assert.match(gs, /error: "names changed"/, "registration checks the lamps against the current names");
   assert.match(gs, /\^\[=\+\\-@\][\s\S]{0,40}return null|startsLikeFormula/, "names can't start like a formula");
 });

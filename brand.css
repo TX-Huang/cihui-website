@@ -412,3 +412,63 @@ body.brand-page {
     animation: none;
   }
 }
+
+/* 堂慶邀請（celebration.html，規格 docs/spec-tangqing.md T2、T4）：兩個選擇一樣大、並排 */
+.cel-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0 4px;
+}
+.lamp-btn.cel-choice-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 8px;
+  font-size: 17px;
+}
+.brand-page .lamp-btn.cel-choice-btn[aria-pressed="false"] {
+  background: var(--ivory);
+  color: var(--navy);
+}
+.brand-page .lamp-btn.cel-choice-btn[aria-pressed="false"]:hover {
+  background: var(--paper-beige);
+}
+.cel-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 16px 0 20px;
+  padding: 16px 20px;
+  background: var(--paper-beige);
+  border: 1px solid var(--gold-hair);
+  border-radius: 10px;
+}
+.cel-facts dt {
+  color: var(--ink-soft);
+}
+.cel-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cel-facts a {
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+.cel-box {
+  margin-top: 16px;
+}
+.cel-box > p {
+  margin: 0 0 8px;
+}.cel-form {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 16px;
+}
+.cel-form .lamp-label {
+  margin-top: 8px;
+}
+.cel-form .lamp-input {
+  width: 100%;
+  box-sizing: border-box;
+}

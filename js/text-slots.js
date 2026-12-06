@@ -5,7 +5,8 @@ export const TEXT_PAGES = [
   { file: "events.html", name: "法會活動" },
   { file: "gallery.html", name: "相簿" },
   { file: "services.html", name: "服務" },
-  { file: "household.html", name: "光明燈：一戶一個連結" }
+  { file: "household.html", name: "光明燈：一戶一個連結" },
+  { file: "celebration.html", name: "堂慶邀請" }
 ];
 
 // [哪一頁, 哪裡]

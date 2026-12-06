@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>堂慶敬邀 — 慈惠道場</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="堂慶敬邀" />
+    <meta property="og:image" content="https://tx-huang.github.io/cihui-website/assets/og-muniang.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="pages.css" />
+    <link rel="stylesheet" href="brand.css" />
+  </head>
+  <body class="brand-page">
+    <header class="topbar">
+      <nav class="pill" aria-label="主選單">
+        <a class="brand" href="index.html" data-t="t1">慈惠道場</a>
+        <a href="about.html" data-t="t2">關於道場</a>
+        <a href="events.html" data-t="t3">法會活動</a>
+        <a href="services.html" data-t="t4">服務</a>
+        <a href="gallery.html" data-t="t5">相簿</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero hero-brand">
+        <div class="hero-img" aria-hidden="true"></div>
+        <div class="hero-text">
+          <img class="brand-logo" src="assets/brand-logo.png" alt="慈惠道場標誌" width="229" height="360" />
+          <h1 id="eventName" data-t="t6">堂慶敬邀</h1>
+          <p class="brand-rule" aria-hidden="true"><span></span></p>
+          <p class="brand-sub" data-t="t7">同沾母娘慈恩・共聚法喜</p>
+        </div>
+      </div>
+
+      <div class="content lamp">
+        <p class="lamp-demo" id="lampDemo" hidden data-t="t8">試用模式：回覆和轉帳通知只存在這台裝置，不會真的送出。</p>
+        <p class="lamp-msg" id="loadMsg" role="status" aria-live="polite" data-t="t9">讀取中…</p>
+
+        <section id="inviteStep" hidden>
+          <p class="lamp-suggest-title" id="homeTitle"></p>
+          <p class="hh-intro" id="inviteText"></p>
+          <dl class="cel-facts">
+            <dt data-t="t10">時間</dt>
+            <dd id="eventWhen"></dd>
+            <dt data-t="t11">地點</dt>
+            <dd><span id="eventPlace"></span> <a id="mapLink" target="_blank" rel="noopener" data-t="t12">看地圖</a></dd>
+            <dt data-t="t13">回覆截止</dt>
+            <dd id="eventDeadline"></dd>
+          </dl>
+
+          <p class="lamp-question" data-t="t14">請問您能撥冗出席嗎？</p>
+          <div class="cel-choice">
+            <button class="lamp-btn cel-choice-btn" id="comeBtn" type="button" data-t="t15">敬邀出席</button>
+            <button class="lamp-btn cel-choice-btn" id="awayBtn" type="button" data-t="t16">不克前來</button>
+          </div>
+
+          <div id="comeBox" class="cel-box" hidden>
+            <label class="lamp-label" for="count" data-t="t17">共幾位出席？</label>
+            <div class="lamp-hour-row">
+              <input class="lamp-input" id="count" type="text" inputmode="numeric" maxlength="2" autocomplete="off" />
+              <button class="lamp-btn" id="comeSend" type="button" data-t="t18">送出回覆</button>
+            </div>
+          </div>
+
+          <div id="awayBox" class="cel-box" hidden>
+            <p data-t="t19">感謝您撥冗回覆。此次未能相聚，我們同樣珍惜這份心意。</p>
+            <p data-t="t20">若您心中有祝福想表達，歡迎隨喜贊助堂慶；不隨喜也完全無妨，母娘必定明白您的心意。</p>
+            <div class="cel-choice">
+              <button class="lamp-btn cel-choice-btn" id="noGiftBtn" type="button" data-t="t21">這次就先不用</button>
+              <button class="lamp-btn cel-choice-btn" id="giftBtn" type="button" data-t="t22">我想隨喜心意</button>
+            </div>
+          </div>
+
+          <div id="giftBox" class="cel-box hh-pay" hidden>
+            <label class="lamp-label" for="amount" data-t="t23">隨喜金額（元）</label>
+            <input class="lamp-input" id="amount" type="text" inputmode="numeric" maxlength="9" autocomplete="off" />
+            <p class="small" data-t="t24">請轉帳到以下帳戶：</p>
+            <dl class="hh-bank">
+              <dt data-t="t25">銀行</dt>
+              <dd id="bankName"></dd>
+              <dt data-t="t26">帳號</dt>
+              <dd>
+                <button class="hh-copy" id="copyAccount" type="button">
+                  <span id="bankAccount"></span>
+                  <span class="hh-copy-tag" data-t="t27">點一下複製</span>
+                </button>
+              </dd>
+              <dt data-t="t28">戶名</dt>
+              <dd id="bankHolder"></dd>
+            </dl>
+            <p class="lamp-msg" id="copyHint" role="status" aria-live="polite"></p>
+            <label class="lamp-label" for="last5" data-t="t29">轉帳後，請填您的帳號末五碼（讓樞理對帳）</label>
+            <div class="lamp-hour-row">
+              <input class="lamp-input" id="last5" type="text" inputmode="numeric" maxlength="5" autocomplete="off" />
+              <button class="lamp-btn" id="giftSend" type="button" data-t="t30">我已轉帳</button>
+            </div>
+          </div>
+
+          <p class="lamp-msg" id="replyMsg" role="alert"></p>
+        </section>
+
+        <section id="doneStep" hidden>
+          <h2 id="doneTitle" tabindex="-1" data-t="t31">感謝您的回覆</h2>
+          <p id="doneText"></p>
+          <p class="small" id="currentReply"></p>
+          <button class="lamp-btn lamp-btn-quiet" id="changeBtn" type="button" data-t="t32">更改回覆</button>
+          <p class="small" id="closedNote" hidden data-t="t33">已過回覆截止日，如需更改請聯絡樞理。</p>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <p data-t="t34">慈惠道場 · 主祀瑤池金母，陪祀九天玄女、中壇元帥、福德正神</p>
+      <p><a href="index.html" data-t="t35">回首頁</a></p>
+    </footer>
+
+    <script type="module" src="js/celebration-view.js"></script>
+    <script type="module" src="js/admin-door.js"></script>
+  </body>
+</html>

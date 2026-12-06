@@ -88,7 +88,8 @@ const utilities = {
 };
 
 // github：test/fake-github.mjs 的 FakeGitHub；有給才載入 tools/asset-sheet.gs（素材後台）
-export function loadScript({ github = null, assetPassword = "apw", token = github?.token } = {}) {
+// today：() => "YYYY-MM-DD"，Utilities.formatDate 回的「今天」（堂慶截止日用；不給就用真的日期）
+export function loadScript({ github = null, assetPassword = "apw", token = github?.token, today = null } = {}) {
   const sheets = new Map();
   const book = {
     getSheetByName: (n) => sheets.get(n) ?? null,
@@ -111,11 +112,12 @@ export function loadScript({ github = null, assetPassword = "apw", token = githu
     LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text) => ({ setMimeType: () => ({ text }) }) },
-    Utilities: utilities,
+    Utilities: { ...utilities, formatDate: (d) => today?.() ?? new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10) },
     UrlFetchApp: { fetch: (url, opts) => github.fetch(url, opts) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === "GITHUB_TOKEN" ? token ?? null : null) }) }
   });
   vm.runInContext(readFileSync(new URL("../tools/lamp-sheet.gs", import.meta.url), "utf8"), ctx);
+  vm.runInContext(readFileSync(new URL("../tools/celebration-sheet.gs", import.meta.url), "utf8"), ctx);
   if (github) vm.runInContext(readFileSync(new URL("../tools/asset-sheet.gs", import.meta.url), "utf8"), ctx);
   book.insertSheet("設定").appendRow(["密碼", "pw"]);
   if (github && assetPassword) book.getSheetByName("設定").appendRow(["素材密碼", assetPassword]);
