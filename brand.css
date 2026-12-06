@@ -460,7 +460,8 @@ body.brand-page {
 }
 .cel-box > p {
   margin: 0 0 8px;
-}.cel-form {
+}
+.cel-form {
   display: grid;
   gap: 4px;
   margin: 12px 0 16px;
@@ -472,3 +473,121 @@ body.brand-page {
   width: 100%;
   box-sizing: border-box;
 }
+/* <motion-a> 內頁動畫 A「金線和浮現」：規格 docs/spec-motion-a.md、test/motion.test.mjs。只動 transform 和 opacity。
+   要先藏起來的一律掛在 html.motion 底下（js/motion.js 加的）：程式沒跑，內容照常看得到 */
+.brand-page {
+  --reveal-time: 1100ms;
+}
+.motion .reveal {
+  transition:
+    opacity var(--reveal-time) var(--ease) var(--delay, 0ms),
+    transform var(--reveal-time) var(--ease) var(--delay, 0ms);
+}
+.motion .reveal:not(.shown) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.motion .reveal h2::before {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 900ms var(--ease) calc(var(--delay, 0ms) + 300ms);
+}
+.motion .reveal.shown h2::before {
+  transform: none;
+}
+
+.brand-rule::before {
+  transform-origin: right;
+  animation: rule-grow 1200ms var(--ease) 400ms both;
+}
+.brand-rule::after {
+  transform-origin: left;
+  animation: rule-grow 1200ms var(--ease) 400ms both;
+}
+.brand-rule span {
+  animation: rule-dot 1200ms var(--ease) 200ms both;
+}
+@keyframes rule-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rule-dot {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.motion .chronicle {
+  position: relative;
+  border-left-color: transparent;
+}
+.motion .chronicle::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--brand-gold);
+  transform: scaleY(var(--drawn, 0));
+  transform-origin: top;
+  transition: transform 600ms var(--ease);
+}
+.chronicle li::before {
+  transition:
+    background-color 800ms var(--ease),
+    box-shadow 800ms var(--ease);
+}
+.motion .chronicle li.lit::before {
+  background: var(--brand-gold);
+  box-shadow: 0 0 10px rgba(230, 203, 156, 0.9);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .brand-page .lamp-btn {
+    position: relative;
+    overflow: hidden;
+  }
+  .brand-page .lamp-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgba(230, 203, 156, 0.3) 50%, transparent 70%);
+    transform: translateX(-110%);
+    pointer-events: none;
+  }
+  .brand-page .lamp-btn:not(:disabled):hover::after {
+    transform: translateX(110%);
+    transition: transform 1200ms var(--ease);
+  }
+}
+
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 600ms;
+}
+.brand-page .topbar {
+  view-transition-name: topbar;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  .brand-rule::before,
+  .brand-rule::after,
+  .brand-rule span {
+    animation: none;
+  }
+}
+/* </motion-a> */
