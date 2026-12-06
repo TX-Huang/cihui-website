@@ -302,6 +302,77 @@ body.brand-page {
   color: var(--gold-ink);
 }
 
+/* 關於道場：緣起和道場誌（內容照官網 tzuhuii.netlify.app，規格 test/about-story.test.mjs） */
+.origin-lead {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.origin-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.origin-points > div,
+.steward {
+  padding: 20px 24px;
+  background: var(--paper-beige);
+  border: 1px solid var(--gold-hair);
+  border-radius: 10px;
+}
+.origin-points h3,
+.steward h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}
+.origin-points p,
+.steward p {
+  margin: 0;
+}
+.chronicle {
+  list-style: none;
+  margin: 24px 0 28px 8px;
+  padding: 0 0 0 28px;
+  border-left: 1px solid var(--brand-gold);
+}
+.chronicle li {
+  position: relative;
+  padding-bottom: 26px;
+}
+.chronicle li:last-child {
+  padding-bottom: 0;
+}
+.chronicle li::before {
+  content: "";
+  position: absolute;
+  left: -33px;
+  top: 9px;
+  width: 9px;
+  height: 9px;
+  background: var(--ivory);
+  border: 1px solid var(--brand-gold);
+  transform: rotate(45deg);
+}
+.chron-year {
+  display: block;
+  color: var(--gold-ink);
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.2em;
+}
+.chronicle h3 {
+  margin: 2px 0 4px;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+}
+.chronicle p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
 @keyframes brand-fade {
   from {
     opacity: 0;
