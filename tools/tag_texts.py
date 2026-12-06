@@ -12,7 +12,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-PAGES = ["index.html", "new-home.html", "about.html", "events.html", "gallery.html", "services.html", "services-story.html", "household.html", "lamp.html"]
+PAGES = ["index.html", "about.html", "events.html", "gallery.html", "services.html", "household.html"]
 CJK = re.compile(r"[一-鿿]")
 VOID = {"br", "img", "input", "meta", "link", "hr", "source", "area", "base", "col", "embed", "track", "wbr"}
 SKIP = {"script", "style", "head", "noscript", "template", "svg"}

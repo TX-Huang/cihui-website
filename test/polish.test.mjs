@@ -88,7 +88,7 @@ test("about: the main deity gets one large card, the three others a row of small
     assert.ok(existsSync(new URL(`../${c.img}`, import.meta.url)), `${c.img} exists`);
     assert.equal(c.picture, pics[c.id]);
     assert.equal(c.role, c.main ? "主祀" : "陪祀");
-    assert.equal(c.href, `index.html#${c.id}`);
+    assert.equal(c.href, undefined, "首頁沒有各神明的段落了（2026-12-06），卡片不連出去");
   }
 });
 
@@ -117,7 +117,7 @@ test("events: a lunar year runs left to right with twelve months, and every fest
 });
 
 test("the seal red reads clearly as text on the paper and with white text on it", () => {
-  const v = (name) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
+  const v = (name) => { const at = css.indexOf(`--${name}:`); return at < 0 ? undefined : css.slice(at).match(/^[^:]*:\s*(#[0-9a-f]{6})/i)?.[1]; };
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

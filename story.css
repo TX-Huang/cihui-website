@@ -1,4 +1,4 @@
-/* 服務頁「故事版」（services-story.html）。
+/* 服務頁「故事版」（services.html）。
    沒有 JavaScript、或要求減少動畫：就是一篇照順序讀的文章（宣紙底、深色字）。
    js/story-view.js 確定可以做的時候，在 .story 加上 is-live：每一幕一個畫面高，捲到哪一幕（is-current），那一幕就自己播：
    字照閱讀速度一句一句浮出來（is-out），畫面跟著播到第幾句動（at-1、at-2…），背景（--sky）自己慢慢轉成這一幕的顏色。

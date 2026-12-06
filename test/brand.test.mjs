@@ -94,7 +94,8 @@ test("14i. 付款方式前面有線條圖示（只是裝飾，報讀軟體跳過
 });
 
 // 使用者 2026-12-05：「信眾頁改完開始改其他頁，全部都改」。用 pages.css 的頁面都換成同一套
-const BRAND_PAGES = ["household.html", "about.html", "events.html", "services.html", "gallery.html", "lamp.html", "lamp-link.html", "lamp-admin.html"];
+// services.html（故事版）是自己的深色畫面，等使用者給參考的 open source 重做，先不套（2026-12-06）
+const BRAND_PAGES = ["household.html", "about.html", "events.html", "gallery.html", "lamp-admin.html"];
 test("14j. 每一頁都用同一套品牌調性：brand.css、深藍頁首、明體標題＋黑體內文", () => {
   for (const f of BRAND_PAGES) {
     const html = read(f);

@@ -16,8 +16,7 @@ const el = (tag, cls, text) => {
 // 神明卡片：主祀一張大卡、陪祀一排小卡，各配首頁已經有的圖
 function renderCards(box) {
   for (const c of deityCards(DEITIES)) {
-    const a = el("a", c.main ? "card card-main" : "card");
-    a.href = c.href;
+    const a = el("div", c.main ? "card card-main" : "card"); // 2026-12-06 首頁不再有各神明的段落，卡片不連出去
     const mark = DEITIES[c.id].theme?.mark;
     if (mark) a.style.setProperty("--mark", mark);
     const pic = el("img", "card-pic");
@@ -25,7 +24,7 @@ function renderCards(box) {
     pic.alt = ""; // 裝飾用（名字已經寫在卡片上）
     pic.loading = "lazy";
     const text = el("span", "card-text");
-    text.append(el("span", "card-role", c.role), el("span", "card-name", c.name), el("span", "card-sub", c.sub), el("span", "card-more", "到首頁看 →"));
+    text.append(el("span", "card-role", c.role), el("span", "card-name", c.name), el("span", "card-sub", c.sub));
     a.append(pic, text);
     box.append(a);
   }

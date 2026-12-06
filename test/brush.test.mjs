@@ -15,11 +15,11 @@ const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 // 2026-11-15 服務頁（年度藍圖）新增的字：一樣在瀏覽器逐字檢查過（同一個方法也抓得到缺的「眾、腳」）
 const VERIFIED = "關於道場緣起供奉神明照片法會活動聖誕固定報名方式最新公告服務項目預約與聯絡費用相簿瑤池金母九天玄女中壇元帥福德正慈惠主祀陪" + "理念三層護持光燈春祭改兩盞合一蟠桃盛娘週年慶全平安藍圖核心交集";
 const MISSING = "眾腳";
-const INNER = ["about.html", "events.html", "services.html", "gallery.html"];
 
 test("every text shown in the brush font only uses characters checked to exist in Yuji Boku", () => {
   let text = "";
-  for (const f of INNER) for (const m of read(f).matchAll(/<h[12][^>]*>([^<]*)<\/h[12]>/g)) text += m[1];
+  // 其他內頁標題 2026-12-05 起是明體（brand.css）；服務頁（故事版）只有大標題 h1 用毛筆字（story.css），幕標題是明體
+  for (const m of read("services.html").matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)) text += m[1];
   for (const d of Object.values(DEITIES)) text += d.title + d.name;
   for (const e of EVENTS) text += e.name;
   for (const ch of text.replace(/\s/g, "")) {
@@ -47,15 +47,11 @@ test("the brush font is used for the important text, at its only weight (no fake
     assert.doesNotMatch(m[2], /font-weight:\s*[5-9]00/, `${m[1].trim()}: no bold on brush text`);
     assert.doesNotMatch(m[2], /font-family:/, `${m[1].trim()}: does not switch the font back`);
   }
-  const home = strip(read("style.css"));
-  const title = home.match(/\n\.title\s*\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(title, /font-family:\s*"Yuji Boku",\s*var\(--serif\)/, "home page deity title");
-  assert.doesNotMatch(title, /font-weight:\s*[5-9]00/, "home title: no fake bold");
 });
 
-// 2026-12-05 起內頁改用官網調性（明體標題、黑體內文，test/brand.test.mjs 14j），不再載毛筆字和楷書；首頁還在用
-test("the home page loads the brush font from Google Fonts", () => {
-  for (const f of ["index.html"]) {
+// 2026-12-05 起內頁改用官網調性（test/brand.test.mjs 14j）；2026-12-06 首頁也改了（test/home.test.mjs）。只剩服務頁（故事版）還用
+test("the services story page loads the brush font from Google Fonts", () => {
+  for (const f of ["services.html"]) {
     assert.match(read(f), /fonts\.googleapis\.com\/css2\?[^"]*family=Yuji\+Boku/, f);
   }
 });
@@ -69,15 +65,8 @@ test("body text uses LXGW WenKai TC; small interface text stays in the clear san
   assert.match(pages, /\nbody\s*\{[^}]*font-family:\s*var\(--read\)/, "body text");
   const rule = pages.match(/([^{}]*)\{([^{}]*font-family:\s*var\(--sans\)[^{}]*)\}/);
   assert.ok(rule, "a small-text rule exists");
-  for (const sel of [".pill", ".eyebrow", ".card-role", ".card-more", ".pending", "footer", ".viewer-bar button", ".scroll-hint", ".year-legend", ".todo-tag"]) {
+  for (const sel of [".pill", ".eyebrow", ".card-role", ".pending", "footer", ".viewer-bar button", ".scroll-hint", ".year-legend", ".todo-tag"]) {
     assert.ok(rule[1].split(",").map((s) => s.trim()).includes(sel), `${sel} stays in the sans`);
   }
-  const home = strip(read("style.css"));
-  for (const sel of [".subtitle", ".aside p"]) {
-    const body = home.match(new RegExp(`\\n${sel.replace(".", "\\.")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
-    assert.match(body, /font-family:\s*"LXGW WenKai TC"/, `home ${sel}`);
-  }
-  const hint = home.match(/\n\.aside \.hint\s*\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(hint, /font-family:\s*var\(--sans\)/, "the small hint stays in the sans");
-  assert.match(read("index.html"), /fonts\.googleapis\.com\/css2\?[^"]*family=LXGW\+WenKai\+TC/, "the home page loads it");
+  assert.match(read("services.html"), /fonts\.googleapis\.com\/css2\?[^"]*family=LXGW\+WenKai\+TC/, "the services story page loads it");
 });

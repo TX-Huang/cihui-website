@@ -15,8 +15,7 @@ export function deityCards(deities) {
       name: d.name,
       sub: d.subtitle || "",
       img: `assets/elements/card-${d.id}.webp`,
-      picture: PICTURES[d.id],
-      href: `index.html#${d.id}`
+      picture: PICTURES[d.id]
     };
   });
 }

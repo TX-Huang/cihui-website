@@ -41,7 +41,7 @@ function untagged(html) {
 }
 
 test("G1/G2. 給信眾看的頁，每一段中文字都標了 data-t（或在待填框、寫了理由的 data-no-t 裡）", () => {
-  assert.deepEqual(TEXT_PAGES.map((p) => p.file), ["index.html", "new-home.html", "about.html", "events.html", "gallery.html", "services.html", "services-story.html", "household.html", "lamp.html"]);
+  assert.deepEqual(TEXT_PAGES.map((p) => p.file), ["index.html", "about.html", "events.html", "gallery.html", "services.html", "household.html"]);
   const gsFiles = JSON.parse(/const TEXT_FILES = (\[[^\]]*\]);/.exec(read("tools/asset-sheet.gs"))[1]);
   assert.deepEqual(gsFiles, TEXT_PAGES.map((p) => p.file), "Apps Script 的 TEXT_FILES 跟 js/text-slots.js 一樣");
   const pyPages = JSON.parse(/^PAGES = (\[[^\]]*\])$/m.exec(read("tools/tag_texts.py"))[1]);
@@ -56,7 +56,7 @@ test("G1. 每頁的 data-t 不重複；data-no-t 都寫了理由", () => {
   for (const { file } of TEXT_PAGES) {
     const html = read(file);
     const ids = [...html.matchAll(/data-t="(t\d+)"/g)].map((m) => m[1]);
-    assert.ok(ids.length > 0 || file === "new-home.html", `${file} 沒有可以改的字`);
+    assert.ok(ids.length > 0, `${file} 沒有可以改的字`);
     assert.equal(new Set(ids).size, ids.length, `${file} 有重複的 data-t`);
     for (const m of html.matchAll(/data-no-t="([^"]*)"/g)) assert.match(m[1], /[一-鿿]{4,}/, `${file} data-no-t 要寫理由`);
   }

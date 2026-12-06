@@ -4,167 +4,109 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>慈惠道場 — 瑤池金母</title>
-    <meta name="description" content="慈惠道場，主祀瑤池金母，陪祀九天玄女、中壇元帥、福德正神。" />
+    <meta name="description" content="慈惠道場，主祀瑤池金母，陪祀九天玄女、中壇元帥、福德正神。承母恩而立，循法脈而行。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&family=Yuji+Boku&family=LXGW+WenKai+TC:wght@400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
-    <!-- 蟠桃樹的圖先下載：一進金母頁就要看到樹 -->
-    <link rel="preload" href="assets/elements/peach-tree.webp" as="image" />
-    <!-- 開場：這次造訪看過了、要求減少動畫、或直接連到其他神明，就不播（先藏起來免得閃一下） -->
+    <link rel="stylesheet" href="home.css" />
     <script>
-      try {
-        var h = location.hash;
-        if (
-          sessionStorage.getItem("cihui-intro-seen") === "1" ||
-          matchMedia("(prefers-reduced-motion: reduce)").matches ||
-          (h && h !== "#" && h !== "#jinmu")
-        )
-          document.documentElement.classList.add("no-intro");
-      } catch (e) {}
-      // 比較用的油畫版：網址加 ?look=oil（月白油畫）或 ?look=oil-red（朱紅油畫），大門、背景、開場的雲換成油畫風
-      try {
-        var look = new URLSearchParams(location.search).get("look");
-        if (look === "oil" || look === "oil-red") document.documentElement.dataset.look = look;
-      } catch (e) {}
-      // 神話開場影片（網址加 ?opening=video；跟 js/gate-opening.js 的 gateOpeningMode 一樣，測試確認）：
-      // 原本的開場不播；這次造訪還沒看過、沒有要求減少動畫、沒有直接連到其他神明，就播影片
-      try {
-        if (new URLSearchParams(location.search).get("opening") === "video") {
-          var root = document.documentElement;
-          root.classList.add("no-intro");
-          var seen = false;
-          try {
-            seen = sessionStorage.getItem("cihui-gate-opening-seen") === "1";
-          } catch (e) {}
-          var hash = location.hash;
-          if (!seen && !matchMedia("(prefers-reduced-motion: reduce)").matches && (hash === "" || hash === "#" || hash === "#jinmu")) {
-            root.dataset.opening = "video";
-            // 網路慢：影片的第一格先下載
-            var link = document.createElement("link");
-            link.rel = "preload";
-            link.as = "image";
-            link.href = "assets/opening/gate-opening-first.webp";
-            link.fetchPriority = "high";
-            document.head.appendChild(link);
-            // 程式 8 秒內都沒開始（很舊的瀏覽器、檔案載不到）：不要卡在影片畫面，直接是首頁
-            setTimeout(function () {
-              if (!root.dataset.gateOpeningReady) delete root.dataset.opening;
-            }, 8000);
-          }
-        }
-      } catch (e) {}
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
     </script>
+    <script src="vendor/gsap.min.js" defer></script>
+    <script src="vendor/motion.min.js" defer></script>
+    <script src="js/home.js" defer></script>
   </head>
   <body>
-    <!-- 開場：從凡間升入瑤池（js/intro.js 是時間軸） -->
-    <div class="intro" id="intro" aria-hidden="true">
-      <div class="intro-night"></div>
-      <img class="intro-earth" src="assets/intro-earth.webp" alt="" />
-      <img class="intro-clouds back" src="assets/intro-clouds-2.webp" alt="" />
-      <img class="intro-clouds front" src="assets/intro-clouds.webp" alt="" />
-      <script>
-        // 油畫版：開場的三張圖換掉
-        if (document.documentElement.dataset.look)
-          [["intro-earth", "intro-earth"], ["intro-clouds.back", "intro-clouds-2"], ["intro-clouds.front", "intro-clouds"]].forEach(function (p) {
-            document.querySelector(".intro ." + p[0]).src = "assets/oil/" + p[1] + ".webp";
-          });
-      </script>
-      <div class="intro-veil"></div>
-      <button type="button" class="intro-skip" data-t="t1">略過</button>
-    </div>
-    <!-- 神話開場影片（網址加 ?opening=video）：稻田 → 湖邊的道場門 → 鳳凰飛走 → 淡成真的首頁（js/gate-opening-view.js） -->
-    <div class="gate-opening" id="gateOpening">
-      <video class="gate-opening-video" muted playsinline preload="auto" aria-hidden="true"></video>
-      <button type="button" class="intro-skip gate-opening-skip" aria-label="略過開場影片" aria-keyshortcuts="Escape" data-t="t2">略過</button>
-    </div>
-
-    <!-- 背景：瑤池與崑崙山（AI 畫的），加上飄動的霧 -->
-    <div class="sky" aria-hidden="true">
-      <div class="sky-img" id="skyImg"></div>
-      <div class="mist m1"></div>
-      <div class="mist m2"></div>
-    </div>
-
-    <!-- 鯉魚在拱門後面游 -->
-    <canvas id="koi" class="koi" aria-hidden="true"></canvas>
-    <!-- 蓮花：中壇元帥頁，點湖面開一朵（長在湖裡，所以在大門後面、鯉魚上面） -->
-    <canvas class="lotus" id="lotus" aria-hidden="true"></canvas>
-
-    <canvas id="petals" class="petals" aria-hidden="true"></canvas>
-    <!-- 蟠桃樹：瑤池金母頁，站在大門右前方；點了桃花瓣飄落到宣紙上、暈開成道場 LINE 的 QR code（在花瓣上面，花瓣才不會蓋住 QR） -->
-    <canvas class="peach" id="peach" aria-hidden="true"></canvas>
-
     <header class="topbar">
-      <nav class="pill" aria-label="主選單">
-        <a class="brand" href="#jinmu" data-t="t3">慈惠道場</a>
-        <a href="about.html" data-t="t4">關於道場</a>
-        <a href="events.html" data-t="t5">法會活動</a>
-        <a href="services.html" data-t="t6">服務</a>
-        <a href="gallery.html" data-t="t7">相簿</a>
-        <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true" data-t="t8">風鈴 開</button>
+      <nav class="pill glass" id="nav" aria-label="主選單">
+        <a class="brand" href="index.html"><img src="assets/brand-logo.png" alt="" width="229" height="360" /><span data-t="t46">慈惠道場</span></a>
+        <a href="about.html" data-t="t1">關於道場</a>
+        <a href="events.html" data-t="t2">法會活動</a>
+        <a href="services.html" data-t="t3">服務</a>
+        <a href="gallery.html" data-t="t4">相簿</a>
       </nav>
     </header>
 
-    <div class="stage" id="stage">
-      <div class="gate-wrap" id="gateWrap">
-        <div class="gate" id="gate">
-          <div class="door-glow" id="doorGlow"></div>
-          <canvas id="cloth" aria-hidden="true"></canvas>
-          <img class="gate-img" id="gateImg" src="assets/gate-dojo.webp" alt="" draggable="false" />
-          <script>
-            // 油畫版：大門的圖在下載前就換掉
-            var look = document.documentElement.dataset.look;
-            if (look) document.getElementById("gateImg").src = look === "oil-red" ? "assets/oil/gate-red.webp" : "assets/oil/gate.webp";
-          </script>
-          <canvas class="gate-blur" id="gateBlur" aria-hidden="true"></canvas>
-          <div class="plaque" id="plaque" role="img" aria-label="慈惠道場"></div>
+    <header class="hero" id="top">
+      <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <img class="hero-logo" data-hero src="assets/brand-logo.png" alt="慈惠道場標誌" width="229" height="360" />
+        <h1 aria-label="慈惠道場"><span class="ch" aria-hidden="true" data-t="t5">慈</span><span class="ch" aria-hidden="true" data-t="t6">惠</span><span class="ch" aria-hidden="true" data-t="t7">道</span><span class="ch" aria-hidden="true" data-t="t8">場</span></h1>
+        <p class="verse" data-hero><span data-t="t9">瑤池金闕存道氣</span><span data-t="t10">金母懿德憫群生</span></p>
+        <div class="gold-rule" data-hero aria-hidden="true"></div>
+        <p class="sub" data-hero><span data-t="t11">奉無極瑤池大聖西王金母大天尊為主神</span><span data-t="t12">承母恩而立，循法脈而行</span></p>
+        <div class="actions" data-hero>
+          <a class="btn btn-glass glass" href="#root"><span data-t="t13">入道場 · 識法脈</span><span class="arrow" aria-hidden="true">↘</span></a>
+          <a class="btn btn-solid" href="about.html#deityCards" data-t="t14">認識母娘</a>
         </div>
       </div>
+      <div class="scroll-hint" data-hero aria-hidden="true" data-t="t15">向下探索</div>
+    </header>
 
-      <!-- 三青鳥：在大門前面飛、停在大門上緣（道場門的木條橫樑、油畫版廟門的屋脊）和匾額上 -->
-      <canvas class="birds" id="birds" aria-hidden="true"></canvas>
-      <!-- 乾坤圈、火尖槍：中壇元帥頁 -->
-      <canvas class="weapons" id="weapons" aria-hidden="true"></canvas>
-      <!-- 拂塵：九天玄女頁，毛隨風擺，劃過會掃出雲氣 -->
-      <canvas class="fuchen" id="fuchen" aria-hidden="true"></canvas>
-      <!-- 稻穗和虎爺：福德正神頁 -->
-      <canvas class="tudi" id="tudi" aria-hidden="true"></canvas>
-
-      <div class="copy" id="copy">
-        <div class="heading">
-          <p class="eyebrow" id="eyebrow"></p>
-          <h1 class="title" id="title"></h1>
-          <p class="subtitle" id="subtitle"></p>
+    <main>
+      <section class="root-sec" id="root">
+        <div class="wrap">
+          <p class="eyebrow" data-reveal data-t="t16">以母娘為根 · 以修德為行</p>
+          <h2><span class="line" data-reveal data-t="t17">信仰不止於仰望</span><span class="line" data-reveal data-t="t18">更在於行走之間</span></h2>
+          <p class="lead" data-reveal data-t="t19">信仰的深度，不在感應有多玄，而在受其教化之後，我們成為什麼樣的人。</p>
+          <div class="actions left" data-reveal>
+            <a class="btn btn-solid" href="about.html#deityCards"><span data-t="t20">認識道場主祀神尊</span><span class="arrow" aria-hidden="true">↗</span></a>
+          </div>
         </div>
-        <div class="aside">
-          <p id="aside"></p>
-          <p class="hint" data-t="t9">滑過珠簾聽風鈴 · 按住可以拉動</p>
+      </section>
+
+      <section id="spirit">
+        <div class="wrap">
+          <p class="eyebrow" data-reveal data-t="t21">道場精神</p>
+          <h2 data-reveal data-t="t22">可信，而不可迷信</h2>
+          <div class="cards">
+            <article class="card" data-reveal><p class="num">01</p><h3 data-t="t23">慈惠道場是什麼</h3><p data-t="t24">奉無極瑤池金母為主神，承母恩而立、循法脈而行，重視修德與承擔的修行道場。</p></article>
+            <article class="card" data-reveal><p class="num">02</p><h3 data-t="t25">母娘是誰</h3><p data-t="t26">以母娘教化為道場精神根本，重視修心、明理、正行，將信仰落實於生活與人倫。</p></article>
+            <article class="card" data-reveal><p class="num">03</p><h3 data-t="t27">為什麼值得</h3><p data-t="t28">不以神蹟表演為主，而重門風、真誠、責任與實際助人的長期累積。</p></article>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <nav class="rail" id="rail" aria-label="神明"></nav>
+      <section class="gate-sec" id="explore">
+        <div class="wrap">
+          <p class="eyebrow" data-reveal data-t="t29">走進道場</p>
+          <h2 data-reveal data-t="t30">靜而明 · 行而有道</h2>
+          <div class="tiles">
+            <a class="tile" href="about.html" data-reveal><small>01</small><b data-t="t31">關於道場</b></a>
+            <a class="tile" href="about.html#deityCards" data-reveal><small>02</small><b data-t="t32">主祀神尊</b></a>
+            <a class="tile" href="events.html" data-reveal><small>03</small><b data-t="t33">法會活動</b></a>
+            <a class="tile" href="services.html" data-reveal><small>04</small><b data-t="t34">服務</b></a>
+            <a class="tile" href="gallery.html" data-reveal><small>05</small><b data-t="t35">相簿</b></a>
+            <a class="tile" href="#places" data-reveal><small>06</small><b data-t="t36">聯繫我們</b></a>
+          </div>
+        </div>
+      </section>
 
-      <div class="scroll-cue" id="scrollCue" aria-hidden="true">
-        <span data-t="t10">往下滑 · 走進門</span>
-        <i></i>
-      </div>
-    </div>
+      <section id="places">
+        <div class="wrap">
+          <p class="eyebrow" data-reveal data-t="t37">道場所在</p>
+          <h2 data-reveal data-t="t38">兩處母娘殿</h2>
+          <div class="places">
+            <div class="place" data-reveal>
+              <h3 data-t="t39">桃園金身母娘殿</h3>
+              <p data-t="t40">桃園市桃園區民生路878號</p>
+              <a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A1%83%E5%9C%92%E5%B8%82%E6%A1%83%E5%9C%92%E5%8D%80%E6%B0%91%E7%94%9F%E8%B7%AF878%E8%99%9F" target="_blank" rel="noopener" data-t="t41">查看地圖 ↗</a>
+            </div>
+            <div class="place" data-reveal>
+              <h3 data-t="t42">台中肇基母娘殿</h3>
+              <p data-t="t43">台中市沙鹿區保成路120巷36-6號</p>
+              <a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%8F%B0%E4%B8%AD%E5%B8%82%E6%B2%99%E9%B9%BF%E5%8D%80%E4%BF%9D%E6%88%90%E8%B7%AF120%E5%B7%B736-6%E8%99%9F" target="_blank" rel="noopener" data-t="t44">查看地圖 ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
 
-    <!-- 蟠桃樹下的一行字：點了也會變成 QR；QR 出來時旁邊有「打開 LINE」（手機掃不了自己的螢幕） -->
-    <div class="peach-ui" id="peachUi">
-      <button type="button" class="peach-hint" id="peachHint" aria-expanded="false" data-t="t11">點蟠桃樹 · 道場 LINE</button>
-      <a class="peach-link" id="peachLink" href="#" target="_blank" rel="noopener" style="visibility: hidden" data-t="t12">打開 LINE →</a>
-    </div>
-
-    <!-- 匾額字型（崇羲篆體）的授權標示放在內頁的頁尾（about / events / services.html），首頁畫面不放 -->
-
-    <!-- 看不見的捲動區：每一格 = 一位神明 -->
-    <main class="scroller" id="scroller"></main>
-
-    <script type="module" src="js/main.js"></script>
+    <footer>
+      <p data-t="t45">慈惠道場 · 主祀瑤池金母，陪祀九天玄女、中壇元帥、福德正神</p>
+    </footer>
   </body>
 </html>

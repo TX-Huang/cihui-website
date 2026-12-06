@@ -143,7 +143,6 @@ a {
 .pill,
 .eyebrow,
 .card-role,
-.card-more,
 .pending,
 footer,
 .viewer-bar button,
@@ -212,7 +211,7 @@ p {
   letter-spacing: 0.08em;
 }
 
-/* ── 光明燈登記（lamp.html、lamp-link.html）：宣紙上的一張表，金線框、深金的字，按鈕是墨色 ── */
+/* ── 光明燈表單元件（household.html、lamp-admin.html 共用）：金線框、深金的字，按鈕是墨色 ── */
 /* hidden 一定藏起來（.lamp-btn 的 display: inline-block 會蓋過它，「再送一次」就一直看得到） */
 .lamp [hidden] {
   display: none !important;
@@ -772,12 +771,6 @@ p {
   font-size: 14px;
   color: var(--text-soft);
 }
-.card-more {
-  display: block;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--gold-text);
-}
 
 /* ── 重點二：農曆一年。十二個月排開，每個聖誕蓋一個朱紅小印 ── */
 .year {
@@ -1050,11 +1043,6 @@ footer {
 }
 footer a {
   color: var(--text-soft);
-}
-/* 字型授權標示（崇羲篆體 CC BY-ND 3.0 TW 要求標示出處） */
-footer .credit {
-  margin-top: 12px;
-  font-size: 12px;
 }
 
 @keyframes rise {

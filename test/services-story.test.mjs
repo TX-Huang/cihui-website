@@ -1,4 +1,4 @@
-// 服務頁「故事版」（services-story.html，試做；舊的 services.html 先留著比較）。
+// 服務頁「故事版」（2026-12-06 起就是 services.html，舊的服務頁刪了）。
 // 使用者 2026-11-19：簡報的內容一段一段「說明」，不會讓人感動、想看下去；要往下滑像在聽一個故事、身歷其境。
 // 使用者同意的故事稿（8 幕，主角是「你」）：先講他的心事、每一幕結尾留一個小問題、價錢變成「鬆一口氣」的那一刻。
 //
@@ -45,7 +45,7 @@ import { LAMPS, JIEGAI_BASE, JIEGAI_ADDONS, money, coreFrom, handoverPaths } fro
 import { SCENES, activeScene, readMs, beatTimes, stepAt } from "../js/story.js";
 
 const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
-const html = read("services-story.html");
+const html = read("services.html");
 const css = read("story.css");
 const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
@@ -81,11 +81,10 @@ test("a new trial page with the same menu and footer; the old services page is l
   assert.match(html, /<link rel="stylesheet" href="pages.css"/);
   assert.match(html, /<link rel="stylesheet" href="story.css"/);
   const nav = html.match(/<nav class="pill"[\s\S]*?<\/nav>/)?.[0] ?? "";
-  assert.ok(nav.includes('<a href="services-story.html" aria-current="page">服務</a>'), "服務 is this page itself");
+  assert.match(nav, /<a href="services.html" aria-current="page"[^>]*>服務<\/a>/, "服務 is this page itself");
   for (const l of ["關於道場", "法會活動", "相簿"]) assert.ok(nav.includes(`>${l}</a>`), l);
-  assert.match(html, /崇羲篆體/, "same footer credit as the other inner pages");
+  assert.doesNotMatch(html, /崇羲篆體/, "首頁沒有匾額了，頁尾不用標匾額字型（2026-12-06）");
   assert.match(html, /<script type="module" src="js\/story-view.js"><\/script>/);
-  assert.match(read("services.html"), /<script type="module" src="js\/blueprint-view.js"><\/script>/, "old page untouched");
 });
 
 test("a title card first, then the eight scenes in the agreed order, every line word for word", () => {

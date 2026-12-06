@@ -40,7 +40,7 @@ function imageInfo(b) {
 
 // ── A. 能換哪些圖 ──
 test("A1. 每個圖位有路徑、中文名稱、哪一頁、寬高、去背；路徑不重複、檔案都在", () => {
-  assert.ok(SLOTS.length >= 30);
+  assert.ok(SLOTS.length >= 10); // 2026-12-06 舊首頁拿掉後剩 13 個圖位
   const seen = new Set();
   for (const s of SLOTS) {
     assert.match(s.path, /^assets\/[a-z0-9_/-]+\.(webp|png|jpg)$/, s.path);
@@ -64,7 +64,7 @@ const notReplaceable = (path) => NOT_REPLACEABLE.find((n) => n.match.test(path))
 test("A2. 網站用到的每一張 assets 圖，不是圖位就是寫了理由的「不能換」", () => {
   const used = new Set();
   for (const f of webFiles()) for (const m of read(f).matchAll(/assets\/[A-Za-z0-9_./-]+?\.(webp|png|jpg|mp4)/g)) used.add(m[0]);
-  assert.ok(used.size >= 30, "掃得到圖");
+  assert.ok(used.size >= 10, "掃得到圖"); // 2026-12-06 舊首頁拿掉後剩 13 張
   const slotPaths = new Set(SLOTS.map((s) => s.path));
   const missing = [...used].filter((p) => !slotPaths.has(p) && !notReplaceable(p));
   assert.deepEqual(missing, [], "這些圖沒列進 js/asset-slots.js");

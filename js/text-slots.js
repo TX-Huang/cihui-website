@@ -1,14 +1,11 @@
 // 素材後台「文字」分頁：哪些頁可以改字（跟 tools/tag_texts.py、tools/asset-sheet.gs 的 TEXT_FILES 一樣），js/texts.js 每個字的名稱。規格 docs/asset-admin.md G。
 export const TEXT_PAGES = [
   { file: "index.html", name: "首頁" },
-  { file: "new-home.html", name: "新首頁" },
   { file: "about.html", name: "關於道場" },
   { file: "events.html", name: "法會活動" },
   { file: "gallery.html", name: "相簿" },
   { file: "services.html", name: "服務" },
-  { file: "services-story.html", name: "服務（故事版）" },
-  { file: "household.html", name: "光明燈：一戶一個連結" },
-  { file: "lamp.html", name: "光明燈：個人登記" }
+  { file: "household.html", name: "光明燈：一戶一個連結" }
 ];
 
 // [哪一頁, 哪裡]

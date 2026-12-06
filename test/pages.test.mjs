@@ -27,7 +27,7 @@ test("every inner page has the same menu, and marks the page you are on", () => 
       assert.ok(nav.includes(`<a href="${f}"${current}>${l}</a>`), `${file}: link to ${l}${current ? " (marked current)" : ""}`);
     }
     assert.equal((nav.match(/aria-current/g) || []).length, 1, `${file}: only one page marked`);
-    assert.match(html, /<script type="module" src="js\/page.js"><\/script>/, `${file}: page script`);
+    assert.match(html, /<script type="module" src="js\/(page|story-view).js"><\/script>/, `${file}: page script`); // services.html 是故事版，用自己的 story-view.js（2026-12-06）
   }
 });
 
@@ -71,7 +71,7 @@ test("the four deities' birthdays are on the list, all still waiting for the tem
 test("anything the temple has not given yet sits in a clearly marked 待填 box", () => {
   for (const file of Object.keys(PAGES)) {
     const html = read(file);
-    const boxes = html.match(/<div class="todo[^"]*"[^>]*>[\s\S]*?<\/div>/g) || [];
+    const boxes = html.match(/<div class="(?:[^"]* )?todo\b[^"]*"[^>]*>[\s\S]*?<\/div>/g) || [];
     assert.ok(boxes.length >= 1, `${file}: has 待填 boxes`);
     for (const b of boxes) assert.match(b, /待填/, `${file}: every box says 待填`);
   }
@@ -88,7 +88,7 @@ test("printing: the menu is left out", () => {
 test("important text is easy to read (contrast at least 4.5 against the paper)", () => {
   const css = read("pages.css");
   // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- 測試裡寫死的顏色變數名稱，不是外面來的字
-  const v = (name) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
+  const v = (name) => { const at = css.indexOf(`--${name}:`); return at < 0 ? undefined : css.slice(at).match(/^[^:]*:\s*(#[0-9a-f]{6})/i)?.[1]; };
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -106,7 +106,7 @@ test("important text is easy to read (contrast at least 4.5 against the paper)",
 });
 
 test("the page title is inside the main content (screen readers jumping to main still hear it)", () => {
-  for (const file of Object.keys(PAGES)) assert.match(read(file), /<main>[\s\S]*<h1>[\s\S]*<\/main>/, file);
+  for (const file of Object.keys(PAGES)) assert.match(read(file), /<main[\s>][\s\S]*<h1>[\s\S]*<\/main>/, file);
 });
 
 test("a typo in a festival date is caught instead of printing a wrong date", () => {
@@ -117,32 +117,12 @@ test("a typo in a festival date is caught instead of printing a wrong date", () 
 
 // 7. 首頁的選單跟內頁一樣：慈惠道場、關於道場、法會活動、服務、相簿（首頁另外保留風鈴開關）；
 //    手機上也看得到這三個連結
-test("the home page menu matches the inner pages (plus the wind-chime switch), on phones too", () => {
-  const html = read("index.html");
-  const nav = html.match(/<nav class="pill"[\s\S]*?<\/nav>/)?.[0] ?? "";
-  const links = [...nav.matchAll(/<a[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
-  assert.deepEqual(links, ["慈惠道場", ...Object.values(PAGES)]);
-  for (const [f, l] of Object.entries(PAGES)) assert.ok(nav.includes(`<a href="${f}">${l}</a>`), `links to ${l}`);
-  assert.match(nav, /id="soundBtn"/, "the wind-chime switch stays");
-  assert.doesNotMatch(nav, /class="soon"/, "no greyed-out placeholder tab");
-  assert.doesNotMatch(read("style.css"), /\.pill a:not\(\.brand\)/, "links are not hidden on phones");
-});
-
-// 10. 匾額字型（崇羲篆體，CC BY-ND 3.0 TW）一定要標出處：首頁畫面不放（太干擾），改放在每個內頁的頁尾
-test("the plaque font credit is not on the home page, but every inner page footer credits it", () => {
-  assert.doesNotMatch(read("index.html"), /class="credit"/, "not on the home page");
-  for (const file of Object.keys(PAGES)) {
-    const footer = read(file).match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? "";
-    assert.match(footer, /崇羲篆體/, `${file}: names the font`);
-    assert.match(footer, /href="https:\/\/xiaoxue\.iis\.sinica\.edu\.tw\/chongxi\/"/, `${file}: links to its source`);
-    assert.match(footer, /CC BY-ND 3\.0 TW/, `${file}: states the licence`);
-  }
-});
+// 首頁的選單、匾額字型：2026-12-06 首頁重做，改在 test/home.test.mjs H1、H9
 
 // 2026-11-29 使用者：光明燈的頁「有點偏在左邊」。原因：服務頁的光明燈圖也叫 .lamp，它的 margin 蓋掉了 .content 的置中
 test("跟 .content 放在一起的 class，自己的規則不能改 margin（不然整頁就不置中）", () => {
   const css = readFileSync(new URL("../pages.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const pages = ["about", "events", "gallery", "household", "lamp-admin", "lamp-link", "lamp", "services"];
+  const pages = ["about", "events", "gallery", "household", "lamp-admin", "services"];
   const extra = new Set();
   for (const p of pages) {
     const html = untag(readFileSync(new URL(`../${p}.html`, import.meta.url), "utf8"));
