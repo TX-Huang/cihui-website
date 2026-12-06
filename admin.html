@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>後台入口 — 慈惠道場</title>
+    <meta name="description" content="慈惠道場管理用：光明燈、素材和文字。" />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="pages.css" />
+    <link rel="stylesheet" href="brand.css" />
+    <style>
+      .hub { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 8px 0 40px; }
+      .hub-card { display: block; padding: 24px 24px 20px; border-radius: 12px; background: var(--paper-beige); border: 1px solid rgba(190, 150, 96, 0.45); color: inherit; text-decoration: none; transition: transform 0.7s, border-color 0.7s, box-shadow 0.7s; }
+      a.hub-card:hover, a.hub-card:focus-visible { transform: translateY(-2px); border-color: var(--brand-gold); box-shadow: 0 12px 28px -20px rgba(125, 90, 43, 0.6); }
+      .hub-card h2 { margin: 0 0 6px; font-size: 22px; color: var(--navy); }
+      .hub-card p { margin: 0; color: #4a4238; font-size: 15px; line-height: 1.8; }
+      .hub-card .go { display: inline-block; margin-top: 12px; color: var(--gold-ink); font-size: 14px; }
+      .hub-card.soon { opacity: 0.6; border-style: dashed; }
+      .hub-card.soon .go { color: #6b5f52; }
+    </style>
+  </head>
+  <body class="brand-page">
+    <header class="topbar">
+      <nav class="pill" aria-label="主選單">
+        <a class="brand" href="index.html">慈惠道場</a>
+        <a href="about.html">關於道場</a>
+        <a href="events.html">法會活動</a>
+        <a href="services.html">服務</a>
+        <a href="gallery.html">相簿</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="hero-img" aria-hidden="true"></div>
+        <div class="hero-text">
+          <p class="eyebrow">管理用</p>
+          <h1>後台入口</h1>
+          <p class="lead">這個網址只給管理的人。每個後台都要密碼。</p>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="hub">
+          <a class="hub-card" href="lamp-admin.html">
+            <h2>光明燈</h2>
+            <p>匯入 Excel、做每戶的登記與付款連結、對帳。</p>
+            <span class="go">進入 →</span>
+          </a>
+          <a class="hub-card" href="asset-admin.html">
+            <h2>素材和文字</h2>
+            <p>換網站上的圖片、相簿加照片、改網頁上的字。</p>
+            <span class="go">進入 →</span>
+          </a>
+          <div class="hub-card soon" aria-disabled="true">
+            <h2>活動管理</h2>
+            <p>新增法會活動、讓信眾報名、看名單。</p>
+            <span class="go">還在做</span>
+          </div>
+          <div class="hub-card soon" aria-disabled="true">
+            <h2>祭改</h2>
+            <p>像光明燈一樣：排好項目，信眾確認、付款。</p>
+            <span class="go">還在做</span>
+          </div>
+          <div class="hub-card soon" aria-disabled="true">
+            <h2>堂慶</h2>
+            <p>問信眾會不會來；不克前來，可以隨喜心意。</p>
+            <span class="go">還在做</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
