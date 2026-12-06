@@ -154,3 +154,10 @@ footer { text-align: center; padding: 40px 20px; font-size: 13px; color: #6b5f52
   .scroll-hint::after { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+/* 按住 3 秒進後台（js/admin-door.js）：手機長按不跳出連結預覽、不選取文字 */
+.brand {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

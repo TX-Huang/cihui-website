@@ -1972,3 +1972,10 @@ details.asset-group > summary {
   font-weight: 600;
   margin: 16px 0 8px;
 }
+
+/* 按住 3 秒進後台（js/admin-door.js）：手機長按不跳出連結預覽、不選取文字 */
+.brand {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
