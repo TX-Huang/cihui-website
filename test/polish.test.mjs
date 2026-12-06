@@ -5,14 +5,12 @@
 // 4. 頁首不要一大片空白：矮一點，標題靠左，跟內文對齊
 // 5. 只有一個進場動畫（頁首的字淡淡浮上來一次），捲動時不再每段都動
 // 重點畫面：
-// 6. 關於道場：主祀金母一張大卡、三位陪祀一排小卡，各配首頁已經有的圖（青鳥、鳳凰、金蓮、稻穗）
 // 7. 法會活動：「農曆一年」橫軸，十二個月排開，每個聖誕蓋一個朱紅小印（確認過是實心印，待確認是虛線印）；
 //    印不會疊在一起；朱紅色的字在紙上要讀得清楚
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
-import { deityCards, yearTimeline, MONTHS } from "../js/page-parts.js";
-import { DEITIES } from "../js/deities.js";
+import { readFileSync } from "node:fs";
+import { yearTimeline, MONTHS } from "../js/page-parts.js";
 import { EVENTS } from "../js/events.js";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -69,27 +67,6 @@ test("one entrance only: the page title rises once on load; nothing moves on scr
   assert.ok(ms >= 800, `rises slowly (${ms} ms)`);
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.hero-text\s*\{[^}]*animation:\s*none/, "reduced motion: no entrance");
-});
-
-test("about: the main deity gets one large card, the three others a row of small ones, each with its own picture", () => {
-  const cards = deityCards(DEITIES);
-  assert.deepEqual(
-    cards.map((c) => [c.id, c.main]),
-    [
-      ["jinmu", true],
-      ["xuannu", false],
-      ["nezha", false],
-      ["tudi", false]
-    ]
-  );
-  const pics = { jinmu: "青鳥", xuannu: "鳳凰", nezha: "金蓮", tudi: "稻穗" };
-  for (const c of cards) {
-    assert.equal(c.img, `assets/elements/card-${c.id}.webp`);
-    assert.ok(existsSync(new URL(`../${c.img}`, import.meta.url)), `${c.img} exists`);
-    assert.equal(c.picture, pics[c.id]);
-    assert.equal(c.role, c.main ? "主祀" : "陪祀");
-    assert.equal(c.href, undefined, "首頁沒有各神明的段落了（2026-12-06），卡片不連出去");
-  }
 });
 
 test("events: a lunar year runs left to right with twelve months, and every festival is a seal on it", () => {

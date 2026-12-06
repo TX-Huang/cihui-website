@@ -317,7 +317,7 @@ function renderAlbums() {
   box.replaceChildren();
   if (!albums.some((a) => a.id === DOJO_ALBUM_ID)) {
     const dojo = el("div", "asset-album");
-    dojo.append(el("h3", "", "道場照片"), el("p", "small", "還沒有照片。這本會顯示在「關於道場」頁。"));
+    dojo.append(el("h3", "", "道場照片"), el("p", "small", "還沒有照片。這本放道場外觀、正殿的照片，會出現在相簿頁。"));
     dojo.append(filePicker("加照片", (files) => uploadPhotos(files, { albumId: DOJO_ALBUM_ID })));
     box.append(dojo);
   }

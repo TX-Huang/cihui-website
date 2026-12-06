@@ -43,7 +43,7 @@ test("H2. 首屏：照片、LOGO、一字一字的大標題、聖號、兩顆按
   assert.match(hero, /瑤池金闕存道氣/);
   assert.match(hero, /金母懿德憫群生/);
   assert.match(hero, /<a class="btn btn-glass glass" href="#root">/);
-  assert.match(hero, /<a class="btn btn-solid" href="about\.html#deityCards">/);
+  assert.match(hero, /<a class="btn btn-solid" href="about\.html#origin">/); // 2026-12-06 關於道場拿掉神明卡片，改連道場緣起
 });
 
 test("H3. 下面幾段：信仰、三張卡片、六個入口連到真的頁、兩處母娘殿", () => {
@@ -52,7 +52,7 @@ test("H3. 下面幾段：信仰、三張卡片、六個入口連到真的頁、�
   assert.match(page, /信仰不止於仰望/);
   assert.equal((page.match(/<article class="card"/g) || []).length, 3);
   const tiles = [...page.matchAll(/<a class="tile" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tiles, ["about.html", "about.html#deityCards", "events.html", "services.html", "gallery.html", "#places"]);
+  assert.deepEqual(tiles, ["about.html", "about.html#origin", "events.html", "services.html", "gallery.html", "#places"]);
   for (const t of tiles) if (!t.startsWith("#")) assert.ok(exists(t.split("#")[0]), `${t} 存在`);
   const places = page.match(/<section id="places">[\s\S]*?<\/section>/)?.[0] ?? "";
   for (const addr of ["桃園市桃園區民生路878號", "台中市沙鹿區保成路120巷36-6號"]) {

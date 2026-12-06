@@ -1,10 +1,8 @@
-// 內頁共用：關於道場的神明卡片、法會活動的「農曆一年」橫軸和清單。
+// 法會活動頁：「農曆一年」橫軸和清單。
 // 計算在 js/page-parts.js、js/events.js；這裡只負責把它們放進網頁。
 // 任何一段出錯都只會少那一段（內容本來就是直接顯示的，不會整頁空白）。
 import { EVENTS, eventRows } from "./events.js";
-import { DEITIES } from "./deities.js";
-import { deityCards, yearTimeline } from "./page-parts.js";
-import { loadAlbums, DOJO_ALBUM_ID } from "./gallery.js";
+import { yearTimeline } from "./page-parts.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -12,23 +10,6 @@ const el = (tag, cls, text) => {
   if (text) e.textContent = text;
   return e;
 };
-
-// 神明卡片：主祀一張大卡、陪祀一排小卡，各配首頁已經有的圖
-function renderCards(box) {
-  for (const c of deityCards(DEITIES)) {
-    const a = el("div", c.main ? "card card-main" : "card"); // 2026-12-06 首頁不再有各神明的段落，卡片不連出去
-    const mark = DEITIES[c.id].theme?.mark;
-    if (mark) a.style.setProperty("--mark", mark);
-    const pic = el("img", "card-pic");
-    pic.src = c.img;
-    pic.alt = ""; // 裝飾用（名字已經寫在卡片上）
-    pic.loading = "lazy";
-    const text = el("span", "card-text");
-    text.append(el("span", "card-role", c.role), el("span", "card-name", c.name), el("span", "card-sub", c.sub));
-    a.append(pic, text);
-    box.append(a);
-  }
-}
 
 // 法會清單：日期、待確認、名稱、備註
 function renderEvents(list) {
@@ -80,29 +61,7 @@ function renderYear(fig) {
   });
 }
 
-// 道場照片（about.html）：相簿裡 id 是 dojo 的那本（docs/asset-admin.md E5）；還沒有照片就留著「待填」
-async function renderDojoPhotos(box) {
-  const dojo = (await loadAlbums()).find((a) => a.id === DOJO_ALBUM_ID);
-  if (!dojo) return;
-  const grid = el("div", "dojo-grid");
-  for (const p of dojo.photos) {
-    const a = el("a", "dojo-photo");
-    a.href = "gallery.html";
-    const img = el("img");
-    img.src = p.thumb;
-    img.alt = p.alt || dojo.title;
-    img.loading = "lazy";
-    img.width = Math.round((p.w * 480) / p.h);
-    img.height = 480;
-    a.append(img);
-    grid.append(a);
-  }
-  box.replaceChildren(grid);
-}
-
 for (const [id, render] of [
-  ["dojoPhotos", (box) => renderDojoPhotos(box).catch((err) => console.error("道場照片沒有排出來：", err))],
-  ["deityCards", renderCards],
   ["eventList", renderEvents],
   ["yearline", renderYear]
 ]) {

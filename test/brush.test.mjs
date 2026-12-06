@@ -1,5 +1,5 @@
 // 重要的字用毛筆字（Yuji Boku，Google Fonts，SIL OFL 授權，可以商用）：
-// 1. 首頁的神明大標題、內頁的頁面標題和段落標題、神明卡片的名字、法會名稱、相簿的題字
+// 1. 首頁的神明大標題、內頁的頁面標題和段落標題、法會名稱、相簿的題字
 // 2. 這套字是日本書法家的字，繁體字大多有，但缺「眾、腳」（日文寫成「衆、脚」）：
 //    用毛筆字的文字都要在下面「確認過」的字裡面（2026-11-12 在瀏覽器逐字檢查過）。
 //    以後加新標題，用到沒確認過的字，這個測試會擋下來，先去檢查再加進清單
@@ -34,7 +34,7 @@ test("the brush font is used for the important text, at its only weight (no fake
   assert.match(pages, /--brush:\s*"Yuji Boku",\s*var\(--serif\)/, "--brush falls back to the serif");
   const rule = pages.match(/([^{}]*)\{([^{}]*font-family:\s*var\(--brush\)[^{}]*)\}/);
   assert.ok(rule, "a brush rule exists");
-  for (const sel of [".hero h1", "h2", ".card-name", ".event-name", ".scroll-title strong"]) {
+  for (const sel of [".hero h1", "h2", ".event-name", ".scroll-title strong"]) {
     assert.ok(rule[1].split(",").map((s) => s.trim()).includes(sel), `${sel} uses the brush font`);
   }
   assert.match(rule[2], /font-weight:\s*400/);
@@ -42,7 +42,7 @@ test("the brush font is used for the important text, at its only weight (no fake
   // 後面的規則不能再把這些字設成粗體或換回宋體
   for (const m of pages.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const sels = m[1].split(",").map((s) => s.trim());
-    if (!sels.some((s) => [".hero h1", "h2", ".card-name", ".event-name", ".scroll-title strong", ".card-main .card-name"].includes(s))) continue;
+    if (!sels.some((s) => [".hero h1", "h2", ".event-name", ".scroll-title strong"].includes(s))) continue;
     if (m.index === rule.index) continue;
     assert.doesNotMatch(m[2], /font-weight:\s*[5-9]00/, `${m[1].trim()}: no bold on brush text`);
     assert.doesNotMatch(m[2], /font-family:/, `${m[1].trim()}: does not switch the font back`);
@@ -65,7 +65,7 @@ test("body text uses LXGW WenKai TC; small interface text stays in the clear san
   assert.match(pages, /\nbody\s*\{[^}]*font-family:\s*var\(--read\)/, "body text");
   const rule = pages.match(/([^{}]*)\{([^{}]*font-family:\s*var\(--sans\)[^{}]*)\}/);
   assert.ok(rule, "a small-text rule exists");
-  for (const sel of [".pill", ".eyebrow", ".card-role", ".pending", "footer", ".viewer-bar button", ".scroll-hint", ".year-legend", ".todo-tag"]) {
+  for (const sel of [".pill", ".eyebrow", ".pending", "footer", ".viewer-bar button", ".scroll-hint", ".year-legend", ".todo-tag"]) {
     assert.ok(rule[1].split(",").map((s) => s.trim()).includes(sel), `${sel} stays in the sans`);
   }
   assert.match(read("services.html"), /fonts\.googleapis\.com\/css2\?[^"]*family=LXGW\+WenKai\+TC/, "the services story page loads it");

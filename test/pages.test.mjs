@@ -27,7 +27,7 @@ test("every inner page has the same menu, and marks the page you are on", () => 
       assert.ok(nav.includes(`<a href="${f}"${current}>${l}</a>`), `${file}: link to ${l}${current ? " (marked current)" : ""}`);
     }
     assert.equal((nav.match(/aria-current/g) || []).length, 1, `${file}: only one page marked`);
-    assert.match(html, /<script type="module" src="js\/(page|story-view).js"><\/script>/, `${file}: page script`); // services.html 是故事版，用自己的 story-view.js（2026-12-06）
+    if (file !== "about.html") assert.match(html, /<script type="module" src="js\/(page|story-view).js"><\/script>/, `${file}: page script`); // services.html 是故事版，用自己的 story-view.js；about.html 2026-12-06 起只有字，不用程式
   }
 });
 
@@ -72,7 +72,7 @@ test("anything the temple has not given yet sits in a clearly marked 待填 box"
   for (const file of Object.keys(PAGES)) {
     const html = read(file);
     const boxes = html.match(/<div class="(?:[^"]* )?todo\b[^"]*"[^>]*>[\s\S]*?<\/div>/g) || [];
-    assert.ok(boxes.length >= 1, `${file}: has 待填 boxes`);
+    if (file !== "about.html") assert.ok(boxes.length >= 1, `${file}: has 待填 boxes`); // about.html 2026-12-06 照官網填好了
     for (const b of boxes) assert.match(b, /待填/, `${file}: every box says 待填`);
   }
   const css = read("pages.css");

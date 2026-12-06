@@ -142,7 +142,6 @@ a {
 /* 很小的介面文字（選單、小標籤、按鈕、頁尾、提示）維持思源黑體：小字黑體最清楚 */
 .pill,
 .eyebrow,
-.card-role,
 .pending,
 footer,
 .viewer-bar button,
@@ -152,11 +151,10 @@ footer,
   font-family: var(--sans);
 }
 
-/* 重要的字用毛筆字（Yuji Boku，SIL OFL）：頁面標題、段落標題、神明名字、法會名稱、相簿題字。
+/* 重要的字用毛筆字（Yuji Boku，SIL OFL）：頁面標題、段落標題、法會名稱、相簿題字。
    這套字只有一種粗細，不讓瀏覽器自己加粗（會糊掉）。可以用的字在 test/brush.test.mjs 檢查 */
 .hero h1,
 h2,
-.card-name,
 .event-name,
 .scroll-title strong {
   font-family: var(--brush);
@@ -707,69 +705,6 @@ p {
   background: rgba(47, 42, 37, 0.04);
   opacity: 0.6;
   text-decoration: line-through;
-}
-
-/* ── 重點一：供奉神明。主祀一張大卡、陪祀一排小卡，各配首頁的圖 ── */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-.card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  border-radius: 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  color: var(--text);
-  text-decoration: none;
-  overflow: hidden;
-  transition: background-color 600ms var(--ease), box-shadow 600ms var(--ease);
-}
-.card:hover {
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 8px 28px rgba(60, 50, 40, 0.08);
-}
-.card-pic {
-  display: block;
-  height: 96px;
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto 12px;
-  object-fit: contain;
-}
-.card-main {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  align-items: center;
-  gap: 24px;
-  padding: 24px 28px;
-}
-.card-main .card-pic {
-  order: 2;
-  height: 180px;
-  margin: 0 0 0 auto;
-}
-.card-role {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--gold-text);
-  color: color-mix(in srgb, var(--mark, #7a5c2c) 55%, #2f2a25); /* 神明的顏色，調深到讀得清楚 */
-}
-.card-name {
-  display: block;
-  font-size: 20px;
-  letter-spacing: 0.12em;
-}
-.card-main .card-name {
-  font-size: 28px;
-}
-.card-sub {
-  display: block;
-  font-size: 14px;
-  color: var(--text-soft);
 }
 
 /* ── 重點二：農曆一年。十二個月排開，每個聖誕蓋一個朱紅小印 ── */
@@ -1785,26 +1720,6 @@ footer a {
 
 /* ── 手機 ── */
 @media (max-width: 720px) {
-  .cards {
-    grid-template-columns: 1fr;
-  }
-  .card {
-    flex-direction: row;
-    align-items: center;
-    gap: 16px;
-  }
-  .card-pic,
-  .card-main .card-pic {
-    order: 2;
-    height: 88px;
-    margin: 0 0 0 auto;
-  }
-  .card-main {
-    padding: 20px;
-  }
-  .card-main .card-name {
-    font-size: 24px;
-  }
   /* 掛軸：直的，從上往下展開。--pw：紙多寬（js/gallery-view.js 設定）。
      紙的圖左右各有約一成四是裱綾；上端是天杆和掛繩，下端是地軸（展開時往下滾） */
   .scroll {
@@ -1913,25 +1828,6 @@ footer a {
   }
   .year-rail {
     display: none;
-  }
-}
-
-/* 關於道場：道場照片（相簿 dojo 那本，js/page.js） */
-.dojo-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.dojo-photo img {
-  display: block;
-  height: 180px;
-  width: auto;
-  border-radius: 6px;
-  object-fit: cover;
-}
-@media (max-width: 720px) {
-  .dojo-photo img {
-    height: 120px;
   }
 }
 

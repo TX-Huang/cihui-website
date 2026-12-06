@@ -303,15 +303,13 @@ test("E4. 改名稱日期、刪一張照片（兩個檔都刪）、調順序；�
   assert.equal(post({ action: "albumRemovePhoto", albumId: a.id, src: "assets/gallery/x/nope.webp" }).error, "not found");
 });
 
-test("E5. 相簿 id 'dojo' 是「道場照片」，第一次加照片時自己建；關於我們頁會顯示它", () => {
+test("E5. 相簿 id 'dojo' 是「道場照片」，第一次加照片時自己建（2026-12-06 關於道場不再顯示它，只在相簿頁）", () => {
   const { post, gh } = setup();
   assert.equal(post({ action: "albumAdd", albumId: "dojo", photos: [photo(1)] }).ok, true);
   const dojo = JSON.parse(gh.text("assets/gallery/albums.json")).find((x) => x.id === "dojo");
   assert.equal(dojo.title, "道場照片");
-  const about = read("about.html");
-  assert.match(about, /id="dojoPhotos"/);
-  assert.match(read("js/page.js"), /dojoPhotos/);
-  assert.match(read("js/page.js"), /loadAlbums\(\)/, "讀的是相簿同一份 albums.json");
+  assert.doesNotMatch(read("about.html"), /dojoPhotos/);
+  assert.doesNotMatch(read("js/page.js"), /dojoPhotos/);
 });
 
 test("E1. 相簿頁讀 assets/gallery/albums.json（不再寫死在 js/gallery.js）", () => {
