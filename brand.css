@@ -44,9 +44,22 @@ body.brand-page {
 }
 
 /* ?? ?詨嚗掖?賜?摮???? ?? */
+/* 毛玻璃（跟相簿卡片同一種）：看得到後面、字還是清楚 */
 .brand-page .pill {
-  background: rgba(253, 248, 238, 0.82);
-  border-color: var(--gold-hair);
+  background: linear-gradient(160deg, rgba(255, 252, 245, 0.5), rgba(253, 248, 238, 0.22));
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 6px 24px rgba(60, 50, 40, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .brand-page .pill {
+    background: rgba(253, 248, 238, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .brand-page .pill a {
   color: var(--ink-soft);
