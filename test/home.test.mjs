@@ -95,9 +95,9 @@ test("H5. 沒有 JS 或減少動態：內容全部直接看得到", () => {
   assert.match(js(), /prefers-reduced-motion: reduce/, "JS 也看減少動態");
 });
 
-// 2026-12-07 改 10 秒：標題要寫完（6.4 秒）下面的字才出來，見 docs/spec-home-title-write.md H9
-test("H6. 開場 10 秒內一定全部秀出來", () => {
-  assert.match(js(), /setTimeout\(\(\) => \{\s*opening\.progress\(1\);\s*afterTitle\.progress\(1\);\s*\}, 10000\)/);
+// 2026-12-07 改 15 秒：標題寫完（6.4 秒）下面五樣才一拍一拍出來（7 秒），見 docs/spec-home-title-write.md H9
+test("H6. 開場 15 秒內一定全部秀出來", () => {
+  assert.match(js(), /setTimeout\(\(\) => \{\s*opening\.progress\(1\);\s*afterTitle\.progress\(1\);\s*\}, 15000\)/);
 });
 
 test("H7. 毛玻璃：只在選單和主按鈕、有前綴、有備案、模糊 ≤ 12px、減少透明改實心", () => {

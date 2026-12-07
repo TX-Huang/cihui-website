@@ -18,13 +18,16 @@
   opening
     .fromTo("#heroBg", { scale: 1.08 }, { scale: 1, duration: 6, ease: "power1.out" }, 0)
     .fromTo(".hero-logo", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 1.4 }, 0.3);
-  // 大標題（js/home-title.js）寫完，下面的字才出來（docs/spec-home-title-write.md H8）
+  // 大標題（js/home-title.js）寫完，下面的字才出來（H8），而且跟寫字同一個節拍（H10）：
+  // 一拍＝寫一個字的時間（home-title.js 的 HOME_MS_PER_CHAR），一拍出來一樣、淡入也是一拍。規格 docs/spec-home-title-write.md
+  const BEAT = 1.4;
   const afterTitle = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
   afterTitle
-    .fromTo(".verse", { opacity: 0 }, { opacity: 1, duration: 1.4 }, 0)
-    .fromTo(".gold-rule", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 1.4, ease: "power3.inOut" }, 0.4)
-    .fromTo(".sub, .hero .actions", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.3 }, 0.8)
-    .fromTo(".scroll-hint", { opacity: 0 }, { opacity: 0.7, duration: 1.2 }, 1.6);
+    .fromTo(".verse", { opacity: 0 }, { opacity: 1, duration: BEAT }, 0 * BEAT)
+    .fromTo(".gold-rule", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: BEAT, ease: "power3.inOut" }, 1 * BEAT)
+    .fromTo(".sub", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: BEAT }, 2 * BEAT)
+    .fromTo(".hero .actions", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: BEAT }, 3 * BEAT)
+    .fromTo(".scroll-hint", { opacity: 0 }, { opacity: 0.7, duration: BEAT }, 4 * BEAT);
   const title = document.querySelector(".hero h1");
   if (!title || title.classList.contains("done")) afterTitle.play();
   else title.addEventListener("title-done", () => afterTitle.play(), { once: true });
@@ -32,7 +35,7 @@
   setTimeout(() => {
     opening.progress(1);
     afterTitle.progress(1);
-  }, 10000);
+  }, 15000);
 
   const heroBg = document.getElementById("heroBg");
   addEventListener("scroll", () => {

@@ -51,12 +51,20 @@ test("H8. 四個字寫完，下面的字才出來", async () => {
   assert.match(js, /function announceDone\(win, h1\) \{\s*h1\.classList\.add\("done"\);\s*h1\.dispatchEvent\(new win\.Event\("title-done"\)\);/);
   const home = read("js/home.js");
   assert.match(home, /const afterTitle = gsap\.timeline\(\{ paused: true/, "下面的字先停著");
-  assert.match(home, /\.fromTo\("\.verse",[^\n]*, 0\)/);
-  assert.match(home, /\.fromTo\("\.gold-rule",[^\n]*, 0\.4\)/);
-  assert.match(home, /\.fromTo\("\.sub, \.hero \.actions",[^\n]*, 0\.8\)/);
-  assert.match(home, /\.fromTo\("\.scroll-hint",[^\n]*, 1\.6\)/);
   assert.match(home, /title\.classList\.contains\("done"\)/, "寫字比 home.js 先寫完也接得到");
   assert.match(home, /addEventListener\("title-done", \(\) => afterTitle\.play\(\)/);
+});
+
+test("H10. 下面五樣跟寫字同一個節拍：一拍一樣、淡入也是一拍", async () => {
+  const { HOME_MS_PER_CHAR } = await import("../js/home-title.js");
+  const home = read("js/home.js");
+  const beat = Number(home.match(/const BEAT = ([\d.]+);/)?.[1]);
+  assert.equal(beat * 1000, HOME_MS_PER_CHAR, "一拍＝寫一個字的時間");
+  assert.match(home, /\.fromTo\("\.verse",[^\n]*duration: BEAT[^\n]*, 0 \* BEAT\)/, "詩句第 0 拍");
+  assert.match(home, /\.fromTo\("\.gold-rule",[^\n]*duration: BEAT[^\n]*, 1 \* BEAT\)/, "金線第 1 拍");
+  assert.match(home, /\.fromTo\("\.sub",[^\n]*duration: BEAT[^\n]*, 2 \* BEAT\)/, "介紹第 2 拍");
+  assert.match(home, /\.fromTo\("\.hero \.actions",[^\n]*duration: BEAT[^\n]*, 3 \* BEAT\)/, "按鈕第 3 拍");
+  assert.match(home, /\.fromTo\("\.scroll-hint",[^\n]*duration: BEAT[^\n]*, 4 \* BEAT\)/, "向下探索第 4 拍");
 });
 
 test("H3. 寫不了就照原本的字型淡入，2.5 秒保底一定看得到", () => {
