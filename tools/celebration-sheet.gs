@@ -78,24 +78,29 @@ function celTotals(invites) {
   });
   return t;
 }
-// 場次：名稱 40 字、時間 60 字、地點 120 字必填；截止日 YYYY-MM-DD 或空白；敬邀文字 500 字；不能像公式。不對：null
+// 地圖連結只收 https 的 Google 地圖（規格 T22：信眾會點，不能被貼成別的網站）
+const CEL_MAP_URL = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com(\.tw)?\/maps([\/?]|$)|maps\.google\.com(\.tw)?([\/?]|$))\S*$/;
+// 場次：名稱 40 字、時間 60 字、地點 120 字必填；截止日 YYYY-MM-DD 或空白；敬邀文字 500 字；地圖空白或 Google 地圖連結 500 字；不能像公式。不對：null
 function celCleanEvent(e) {
   const s = function (v) {
     return String(v == null ? "" : v).trim();
   };
-  const out = { name: s(e.name), when: s(e.when), place: s(e.place), deadline: s(e.deadline), message: s(e.message) };
-  const limits = { name: 40, when: 60, place: 120, deadline: 10, message: 500 };
+  const out = { name: s(e.name), when: s(e.when), place: s(e.place), deadline: s(e.deadline), message: s(e.message), map: s(e.map) };
+  const limits = { name: 40, when: 60, place: 120, deadline: 10, message: 500, map: 500 };
   for (const k in limits) {
     if (out[k].length > limits[k] || /^[=+\-@]/.test(out[k])) return null;
   }
   if (!out.name || !out.when || !out.place) return null;
   if (out.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(out.deadline)) return null;
+  if (out.map && !CEL_MAP_URL.test(out.map)) return null;
   return out;
 }
 // </celebration-rules>
 
 const CEL_EVENTS = "堂慶場次";
-const CEL_EVENT_HEADER = ["場次編號", "名稱", "時間", "地點", "截止日", "敬邀文字", "建立時間"];
+// 「地圖」後來才加（規格 T25），放最後：舊的試算表不用搬欄
+const CEL_EVENT_HEADER = ["場次編號", "名稱", "時間", "地點", "截止日", "敬邀文字", "建立時間", "地圖"];
+const CEL_MAP_COL = 8;
 const CEL_INVITES = "堂慶邀請";
 const CEL_INVITE_HEADER = ["邀請編號", "場次編號", "戶號", "戶名", "人數", "回覆", "出席人數", "隨喜金額", "帳號末五碼", "回報時間", "已收金額", "收款時間", "作廢時間", "回覆時間"];
 const CEL_COL = {};
@@ -111,7 +116,7 @@ function celNumber(v) {
 }
 
 function celEventFromValues(v) {
-  return { id: v[0], name: v[1], when: v[2], place: v[3], deadline: v[4], message: v[5] };
+  return { id: v[0], name: v[1], when: v[2], place: v[3], deadline: v[4], message: v[5], map: v[CEL_MAP_COL - 1] || "" };
 }
 
 function celInviteFromValues(v) {
@@ -275,16 +280,19 @@ function celSaveEvent(data) {
   if (!clean) return answer({ ok: false, error: "invalid" });
   const t = celRows(CEL_EVENTS, CEL_EVENT_HEADER);
   const values = [cell(clean.name), cell(clean.when), cell(clean.place), asText(clean.deadline), cell(clean.message)];
+  const map = cell(clean.map);
+  if (!t.sheet.getRange(1, CEL_MAP_COL).getDisplayValue()) t.sheet.getRange(1, CEL_MAP_COL).setValue(CEL_EVENT_HEADER[CEL_MAP_COL - 1]);
   const id = String((data.event && data.event.id) || "");
   if (id) {
     const at = t.rows.map((r) => r[0]).indexOf(id);
     if (at < 0) return answer({ ok: false, error: "not found" });
     t.sheet.getRange(at + 2, 2, 1, 5).setValues([values]);
+    t.sheet.getRange(at + 2, CEL_MAP_COL).setValue(map);
     SpreadsheetApp.flush();
     return answer({ ok: true, event: celEvent(id) });
   }
   const fresh = "E" + Utilities.getUuid().replace(/-/g, "").slice(0, 11);
-  t.sheet.appendRow([fresh].concat(values, [new Date()]));
+  t.sheet.appendRow([fresh].concat(values, [new Date(), map]));
   SpreadsheetApp.flush();
   return answer({ ok: true, event: celEvent(fresh) });
 }

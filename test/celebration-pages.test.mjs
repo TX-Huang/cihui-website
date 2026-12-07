@@ -88,6 +88,23 @@ test("P7. 樞理頁：不給搜尋引擎收、回後台入口、登入、場次�
   assert.match(html, /<script type="module" src="js\/celebration-admin-view\.js"><\/script>/);
 });
 
+test("P11. 樞理頁的地圖：下拉選台中道場、桃園道場、自己貼（照這個順序）；貼連結的格子一開始藏著；信眾頁用存的地圖（T21–T23）", () => {
+  const html = read("celebration-admin.html");
+  const select = block(html, "eventMap");
+  assert.deepEqual([...select.matchAll(/<option value="([a-z]+)">([^<]+)<\/option>/g)].map((m) => [m[1], m[2]]), [
+    ["taichung", "台中道場"],
+    ["taoyuan", "桃園道場"],
+    ["custom", "自己貼 Google 地圖連結"]
+  ]);
+  assert.match(tagOf(html, "eventMapCustom"), /\bhidden\b/);
+  assert.ok(block(html, "eventMapCustom").includes('id="eventMapUrl"'));
+  assert.match(tagOf(html, "eventMapUrl"), /type="url"/);
+  const admin = read("js/celebration-admin-view.js");
+  assert.match(admin, /mapChoice\(/, "打開舊的一場：認得是哪個選擇");
+  assert.match(admin, /mapUrlFor\(/, "存的時候：選擇換成連結");
+  assert.match(read("js/celebration-view.js"), /\$\("mapLink"\)\.href = eventMapLink\(event\)/);
+});
+
 test("P8. 後台入口的「堂慶」卡片連到樞理頁（不再寫還在做）", () => {
   const hub = read("admin.html");
   assert.match(hub, /<a class="hub-card" href="celebration-admin.html">\s*<h2>堂慶<\/h2>/);

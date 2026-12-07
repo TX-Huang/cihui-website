@@ -55,7 +55,8 @@ function demoApi(day) {
   };
 }
 
-const EVENT = { name: "116 年堂慶", when: "116 年 3 月 14 日（日）上午 10 點", place: "桃園市桃園區民生路878號", deadline: "2027-03-01", message: "敬邀闔家蒞臨" };
+const TAOYUAN = "https://maps.app.goo.gl/CJrRPfLH4Y8XZoVt9";
+const EVENT = { name: "116 年堂慶", when: "116 年 3 月 14 日（日）上午 10 點", place: "桃園市桃園區民生路878號", deadline: "2027-03-01", message: "敬邀闔家蒞臨", map: TAOYUAN };
 
 async function scenario(api) {
   const steps = [];
@@ -73,12 +74,13 @@ async function scenario(api) {
   const made = await api.saveEvent(EVENT);
   eventId = made.event.id;
   await snap("建一場", made);
+  await snap("地圖不是 Google 地圖：不收", await api.saveEvent({ ...EVENT, id: eventId, map: "https://evil.com/maps" }));
   await snap("改場次", await api.saveEvent({ ...EVENT, id: eventId, place: "台中市沙鹿區保成路120巷36-6號" }));
   await snap("替所有戶做邀請（作廢的光明燈戶不算）", await api.inviteAll(eventId));
   await snap("再按一次：不重複", await api.inviteAll(eventId));
   const ids = Object.fromEntries((await api.list(eventId)).invites.map((x) => [x.hid, x.id]));
   const loaded = await api.load(ids.H001);
-  steps.push(["信眾打開", loaded.ok, loaded.event.place, loaded.settings.bank ? "bank" : "", loaded.invite.reply]);
+  steps.push(["信眾打開", loaded.ok, loaded.event.place, loaded.event.map, loaded.settings.bank ? "bank" : "", loaded.invite.reply]);
   await snap("H001 出席 3 位", await api.reply(ids.H001, "出席", 3));
   await snap("人數不對：不收", await api.reply(ids.H002, "出席", 0));
   await snap("H002 不克前來", await api.reply(ids.H002, "不克前來", 0));
@@ -107,6 +109,8 @@ test("C14. 後端用假試算表真的跑：跟試用模式每一步都一樣（
   const byLabel = Object.fromEntries(fromSheet.map((s) => [s[0], s]));
   assert.equal(byLabel["替所有戶做邀請（作廢的光明燈戶不算）"][3].length, 3);
   assert.deepEqual(byLabel["過了截止日不能回覆"].slice(1, 3), [false, "closed"]);
+  assert.deepEqual(byLabel["地圖不是 Google 地圖：不收"].slice(1, 3), [false, "invalid"]);
+  assert.equal(byLabel["信眾打開"][3], TAOYUAN, "信眾拿到存的地圖連結（T23）");
   assert.deepEqual(byLabel["隨喜在路上不能作廢"].slice(1, 3), [false, "state"]);
   const h2 = byLabel["H002 改成出席，隨喜還在"][3].find((r) => r[0] === "H002");
   assert.deepEqual(h2.slice(3), ["出席", 1, 1200, "01234", 1200, false]);
@@ -128,4 +132,21 @@ test("C15. 後端：信眾看不到密碼；異動紀錄有堂慶的每個動作
   const sources = api.gs.post({ action: "sourceRows", password: "pw" }).sheets.map((s) => s.name);
   assert.ok(!sources.includes("堂慶場次") && !sources.includes("堂慶邀請"), sources.join());
   assert.equal(api.gs.sheets.get("堂慶場次").cell(2, 5), "2027-03-01", "截止日存成文字，不會被改成日期");
+});
+
+test("C18. 後端：地圖存在最後一欄；舊的試算表（只有 7 欄、沒有地圖）的場次照樣讀得到，地圖是空的（T25）", () => {
+  const api = sheetApi({ value: "2027-02-01" });
+  api.saveEvent(EVENT);
+  const events = api.gs.sheets.get("堂慶場次");
+  assert.deepEqual([events.cell(1, 8), events.cell(2, 8)], ["地圖", TAOYUAN]);
+
+  const old = sheetApi({ value: "2027-02-01" });
+  const oldSheet = old.gs.book.insertSheet("堂慶場次");
+  oldSheet.appendRow(["場次編號", "名稱", "時間", "地點", "截止日", "敬邀文字", "建立時間"]);
+  oldSheet.appendRow(["Eold00000001", "115 年堂慶", "3 月", EVENT.place, "'2026-03-01", "", new Date()]);
+  const listed = old.events().events[0];
+  assert.deepEqual([listed.id, listed.place, listed.map], ["Eold00000001", EVENT.place, ""], "舊的列沒有地圖：空白");
+  const again = old.saveEvent({ ...EVENT, id: listed.id, map: TAOYUAN });
+  assert.equal(again.event?.map, TAOYUAN, "舊的一場改了地圖也存得進去");
+  assert.equal(oldSheet.cell(1, 8), "地圖", "存的時候補上欄名");
 });

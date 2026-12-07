@@ -92,7 +92,7 @@ test("C7. 總計：出席幾戶幾位、不克前來、還沒回、隨喜回報�
 
 test("C8. 場次資料：名稱、時間、地點必填；截止日 YYYY-MM-DD 或空白；字數有上限（T9）", () => {
   const ok = C.celCleanEvent({ name: " 堂慶 ", when: "三月十四日", place: "桃園", deadline: "2027-03-01", message: "敬邀" });
-  assert.deepEqual(ok, { name: "堂慶", when: "三月十四日", place: "桃園", deadline: "2027-03-01", message: "敬邀" });
+  assert.deepEqual(ok, { name: "堂慶", when: "三月十四日", place: "桃園", deadline: "2027-03-01", message: "敬邀", map: "" });
   assert.equal(C.celCleanEvent({ name: "", when: "x", place: "x" }), null);
   assert.equal(C.celCleanEvent({ name: "x", when: "x", place: "x", deadline: "3/1" }), null);
   assert.equal(C.celCleanEvent({ name: "x".repeat(41), when: "x", place: "x" }), null);
@@ -150,6 +150,42 @@ test("C11. 連結、LINE 分享、地圖（T1、T11）", () => {
   assert.ok(line.startsWith("https://social-plugins.line.me/lineit/share?url="));
   assert.ok(decodeURIComponent(line).includes("116 年堂慶"));
   assert.equal(C.mapLink("桃園市桃園區民生路878號"), "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("桃園市桃園區民生路878號"));
+});
+
+const TAICHUNG = "https://maps.app.goo.gl/YkCHXLN9Vgut2tvp9";
+const TAOYUAN = "https://maps.app.goo.gl/CJrRPfLH4Y8XZoVt9";
+
+test("C16. 地圖連結：只收 https 的 Google 地圖網址、500 字內；空白可以（T22）", () => {
+  const withMap = (map) => C.celCleanEvent({ name: "x", when: "x", place: "x", map });
+  for (const ok of [TAICHUNG, "https://goo.gl/maps/abc", "https://www.google.com/maps/place/x", "https://google.com.tw/maps?q=1", "https://maps.google.com/?q=1", "https://www.google.com.tw/maps/@24,121,15z"]) {
+    assert.equal(withMap(` ${ok} `)?.map, ok, ok);
+  }
+  assert.equal(withMap("").map, "");
+  assert.equal(withMap(undefined).map, "");
+  for (const bad of ["javascript:alert(1)", "http://maps.app.goo.gl/x", "https://evil.com/maps", "https://maps.app.goo.gl.evil.com/x", "https://www.google.com/search?q=x", "https://evil.com/?u=https://maps.app.goo.gl/x", `https://maps.app.goo.gl/${"x".repeat(500)}`]) {
+    assert.equal(withMap(bad), null, bad);
+  }
+});
+
+test("C17. 地圖三個選擇：台中、桃園、自己貼；存的連結認得回是哪個；信眾頁用哪個連結（T21、T23、T24）", () => {
+  assert.deepEqual(
+    C.CEL_MAPS.map((m) => [m.key, m.label, m.url]),
+    [
+      ["taichung", "台中道場", TAICHUNG],
+      ["taoyuan", "桃園道場", TAOYUAN],
+      ["custom", "自己貼 Google 地圖連結", ""]
+    ]
+  );
+  assert.equal(C.mapChoice(TAICHUNG), "taichung");
+  assert.equal(C.mapChoice(TAOYUAN), "taoyuan");
+  assert.equal(C.mapChoice("https://goo.gl/maps/abc"), "custom");
+  assert.equal(C.mapChoice(""), "custom");
+  assert.equal(C.mapChoice(undefined), "custom");
+  assert.equal(C.mapUrlFor("taoyuan", "ignored"), TAOYUAN);
+  assert.equal(C.mapUrlFor("custom", " https://goo.gl/maps/abc "), "https://goo.gl/maps/abc");
+  assert.equal(C.eventMapLink({ ...event, map: TAICHUNG }), TAICHUNG);
+  assert.equal(C.eventMapLink({ ...event, map: "" }), C.mapLink(event.place), "沒存地圖：照舊用地址搜尋");
+  assert.equal(C.eventMapLink(event), C.mapLink(event.place), "舊的場次沒有 map 欄");
 });
 
 test("C12. 信眾填的金額、人數：全形數字、逗號都認得；亂填回 null", () => {

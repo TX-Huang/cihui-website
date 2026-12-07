@@ -1,7 +1,7 @@
 // 信眾的堂慶邀請（celebration.html#c=編號）：一戶一個連結。規格 docs/spec-tangqing.md T1–T8。
 // 兩個一樣大的選擇：敬邀出席（填人數）／不克前來（再選要不要隨喜）→ 感謝的話；截止日前都能改。
 import { createCelebrationStore } from "./celebration-store.js";
-import { CEL_REPLY, celClosed, readInviteHash, mapLink, cleanAmount, cleanCount, thanksText } from "./celebration.js";
+import { CEL_REPLY, celClosed, readInviteHash, eventMapLink, cleanAmount, cleanCount, thanksText } from "./celebration.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (id, text) => {
@@ -38,7 +38,7 @@ function renderEvent() {
   say("inviteText", event.message || "敬邀您闔家蒞臨，同沾母娘慈恩。");
   say("eventWhen", event.when);
   say("eventPlace", event.place);
-  $("mapLink").href = mapLink(event.place);
+  $("mapLink").href = eventMapLink(event);
   say("eventDeadline", event.deadline ? event.deadline.replaceAll("-", "/") : "—");
 }
 

@@ -71,18 +71,21 @@ function celTotals(invites) {
   });
   return t;
 }
-// 場次：名稱 40 字、時間 60 字、地點 120 字必填；截止日 YYYY-MM-DD 或空白；敬邀文字 500 字；不能像公式。不對：null
+// 地圖連結只收 https 的 Google 地圖（規格 T22：信眾會點，不能被貼成別的網站）
+const CEL_MAP_URL = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com(\.tw)?\/maps([\/?]|$)|maps\.google\.com(\.tw)?([\/?]|$))\S*$/;
+// 場次：名稱 40 字、時間 60 字、地點 120 字必填；截止日 YYYY-MM-DD 或空白；敬邀文字 500 字；地圖空白或 Google 地圖連結 500 字；不能像公式。不對：null
 function celCleanEvent(e) {
   const s = function (v) {
     return String(v == null ? "" : v).trim();
   };
-  const out = { name: s(e.name), when: s(e.when), place: s(e.place), deadline: s(e.deadline), message: s(e.message) };
-  const limits = { name: 40, when: 60, place: 120, deadline: 10, message: 500 };
+  const out = { name: s(e.name), when: s(e.when), place: s(e.place), deadline: s(e.deadline), message: s(e.message), map: s(e.map) };
+  const limits = { name: 40, when: 60, place: 120, deadline: 10, message: 500, map: 500 };
   for (const k in limits) {
     if (out[k].length > limits[k] || /^[=+\-@]/.test(out[k])) return null;
   }
   if (!out.name || !out.when || !out.place) return null;
   if (out.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(out.deadline)) return null;
+  if (out.map && !CEL_MAP_URL.test(out.map)) return null;
   return out;
 }
 // </celebration-rules>
@@ -103,6 +106,20 @@ export function inviteLineShare(url, eventName) {
 }
 
 export const mapLink = (place) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+
+// 地圖的三個選擇，照這個順序（規格 T21）；存的是連結本身（T24）
+export const CEL_MAPS = [
+  { key: "taichung", label: "台中道場", url: "https://maps.app.goo.gl/YkCHXLN9Vgut2tvp9" },
+  { key: "taoyuan", label: "桃園道場", url: "https://maps.app.goo.gl/CJrRPfLH4Y8XZoVt9" },
+  { key: "custom", label: "自己貼 Google 地圖連結", url: "" }
+];
+
+export const mapChoice = (url) => CEL_MAPS.find((m) => m.url && m.url === String(url ?? "").trim())?.key ?? "custom";
+
+export const mapUrlFor = (key, pasted) => (key === "custom" ? String(pasted ?? "").trim() : (CEL_MAPS.find((m) => m.key === key)?.url ?? ""));
+
+// 沒存地圖（舊的場次）：照舊用地址搜尋（T23）
+export const eventMapLink = (event) => event.map || mapLink(event.place);
 
 const halfWidth = (v) => String(v ?? "").trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 

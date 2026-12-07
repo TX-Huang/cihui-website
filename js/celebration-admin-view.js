@@ -1,7 +1,7 @@
 // 樞理的堂慶管理（celebration-admin.html）：建場次、替所有戶做邀請、傳連結、看回覆、對隨喜的帳。規格 docs/spec-tangqing.md T9–T14。
 import { createCelebrationStore } from "./celebration-store.js";
 import { sessionStore, rememberPassword, recallPassword, forgetPassword } from "./admin-session.js";
-import { CEL_REPLY, celInTransit, celGiftStatus, celTotals, inviteLink, inviteLineShare } from "./celebration.js";
+import { CEL_REPLY, celInTransit, celGiftStatus, celTotals, inviteLink, inviteLineShare, mapChoice, mapUrlFor } from "./celebration.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -22,7 +22,7 @@ let busy = false;
 const ERRORS = {
   password: "密碼不對。",
   locked: "密碼錯太多次，10 分鐘後再試。",
-  invalid: "場次資料不對：名稱、時間、地點一定要填，也不能用 = + - @ 開頭。",
+  invalid: "場次資料不對：名稱、時間、地點一定要填，也不能用 = + - @ 開頭；自己貼的地圖連結要是 Google 地圖的網址。",
   "not found": "找不到（可能剛被別人改了），請按重新整理。",
   state: "狀態剛剛變了（可能信眾剛改過），已經重新整理，請再看一次。",
   storage: "這台裝置存不了（可能是私密瀏覽），請換一般視窗再試。",
@@ -51,7 +51,15 @@ function fillForm(e) {
   $("eventPlace").value = e?.place ?? "";
   $("eventDeadline").value = e?.deadline ?? "";
   $("eventMessage").value = e?.message ?? "";
+  const choice = e ? mapChoice(e.map) : "taichung";
+  $("eventMap").value = choice;
+  $("eventMapUrl").value = choice === "custom" ? (e?.map ?? "") : "";
+  showMapBox();
   $("inviteAll").disabled = !e;
+}
+
+function showMapBox() {
+  $("eventMapCustom").hidden = $("eventMap").value !== "custom";
 }
 
 function renderEventOptions(selectId) {
@@ -72,7 +80,7 @@ async function loadEvents(selectId) {
 
 async function saveEvent() {
   const id = $("eventSelect").value;
-  const event = { name: $("eventName").value, when: $("eventWhen").value, place: $("eventPlace").value, deadline: $("eventDeadline").value, message: $("eventMessage").value };
+  const event = { name: $("eventName").value, when: $("eventWhen").value, place: $("eventPlace").value, deadline: $("eventDeadline").value, message: $("eventMessage").value, map: mapUrlFor($("eventMap").value, $("eventMapUrl").value) };
   const out = await call(() => store.saveEvent(password, id ? { ...event, id } : event), "eventMsg");
   if (!out) return;
   await loadEvents(out.event.id);
@@ -220,6 +228,10 @@ function start() {
     fillForm(currentEvent());
     say("eventMsg", "");
     loadList();
+  });
+  $("eventMap").addEventListener("change", () => {
+    showMapBox();
+    if ($("eventMap").value === "custom") $("eventMapUrl").focus();
   });
   $("saveEvent").addEventListener("click", saveEvent);
   $("inviteAll").addEventListener("click", inviteAll);
