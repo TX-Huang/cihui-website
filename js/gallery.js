@@ -12,6 +12,15 @@ export function visibleAlbums(list) {
     .filter((a) => a.photos.length);
 }
 
+export const albumHref = (id) => `gallery.html?album=${encodeURIComponent(id)}`;
+
+export function pickAlbum(albums, search) {
+  const id = new URLSearchParams(search).get("album");
+  return (id && albums.find((a) => a.id === id)) || null;
+}
+
+export const stepIndex = (i, n, dir) => (((i + dir) % n) + n) % n;
+
 // 後台換了以後要馬上看得到：不用瀏覽器存著的舊清單
 export async function loadAlbums(fetchFn = globalThis.fetch?.bind(globalThis)) {
   try {

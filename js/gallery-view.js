@@ -1,166 +1,213 @@
-// 相簿畫卷（gallery.html）：照片清單在 assets/gallery/albums.json（js/gallery.js 讀），排版在 js/scroll.js，這裡把它們放進網頁。
-// 電腦：橫向手卷，從右往左看（一打開就在最右邊，滾輪往下＝往左捲）。
-// 手機：直立掛軸，從上往下看。點照片放大看。
-import { loadAlbums } from "./gallery.js";
-import { scrollLayout, stepIndex, wheelPixels } from "./scroll.js";
+// 相簿頁（gallery.html）：照片圓環慢轉，點一本相簿進去看照片。規格 docs/spec-gallery-showcase.md
+import { loadAlbums, albumHref, pickAlbum, stepIndex } from "./gallery.js";
+import { ringRadius, ringSlots, nextAngle, approach, frontAngle, mist, DEG_PER_SEC } from "./showcase.js";
 
 const $ = (id) => document.getElementById(id);
-const scroll = $("scroll");
-const paper = $("scrollPaper");
-const track = $("scrollTrack");
-const empty = $("scrollEmpty");
+const showcase = $("showcase");
+const ring = $("albumRing");
+const bar = $("showcaseBar");
+const pauseBtn = $("ringPause");
+const empty = $("galleryEmpty");
 const viewer = $("viewer");
-scroll.classList.add("waiting");
-let flat = []; // 所有照片排成一串（看大圖時用），跟畫卷上的照片同一份
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+empty.hidden = true;
 
-let mode = null;
-let laidOutWidth = 0; // 上次排版時紙有多寬
-let laidOutKey = ""; // 上次排版是手卷還是掛軸、手卷照片多高
+const SPEED_TAU_MS = 900;
+const FOCUS_TAU_MS = 500;
 
-// 現在應該怎麼排：手機寬度以下是掛軸；手卷的照片高度跟著視窗高度
-const handSize = () => Math.round(Math.max(220, Math.min(360, window.innerHeight * 0.42)));
-const layoutKey = () => (window.innerWidth <= 720 ? "hang" : `hand:${handSize()}`);
-
-function render(albums) {
-  flat = albums.flatMap((album) => album.photos.map((p) => ({ ...p, album: album.title })));
-  const hang = window.innerWidth <= 720;
-  mode = hang ? "hang" : "hand";
-  document.documentElement.classList.toggle("hang", hang);
-  // 紙的圖上下（掛軸是左右）各有一成四是裱綾，照片放在中間七成二的宣紙上。
-  // 手卷：照片高度跟著視窗高度，紙高＝照片高 ÷ 0.72；掛軸：紙寬跟著畫面，照片寬＝紙寬 × 0.72
-  let size;
-  laidOutWidth = paper.offsetWidth;
-  laidOutKey = layoutKey();
-  if (hang) {
-    const pw = paper.offsetWidth;
-    scroll.style.setProperty("--pw", `${pw}px`);
-    size = pw * 0.72;
-  } else {
-    size = handSize();
-    scroll.style.setProperty("--ph", `${size / 0.72}px`);
+function albumCard(album, clone) {
+  const li = document.createElement("li");
+  const a = document.createElement("a");
+  a.className = "album-card";
+  a.href = albumHref(album.id);
+  a.setAttribute("aria-label", album.date ? `${album.title}，${album.date}` : album.title);
+  const img = document.createElement("img");
+  img.src = album.photos[0].thumb;
+  img.alt = "";
+  img.decoding = "async";
+  const title = document.createElement("strong");
+  title.textContent = album.title;
+  a.append(img, title);
+  if (album.date) {
+    const date = document.createElement("span");
+    date.textContent = album.date;
+    a.append(date);
   }
-  const L = scrollLayout(albums, { mode, size });
-  track.querySelectorAll(".scroll-item").forEach((n) => n.remove());
-  // 手卷比畫面短的時候：卷子撐滿畫面，內容靠右（卷首在右邊）
-  let shift = 0;
-  if (hang) {
-    track.style.width = "";
-    track.style.height = `${L.length}px`;
-  } else {
-    const W = Math.max(L.length, paper.clientWidth);
-    shift = W - L.length;
-    track.style.width = `${W}px`;
-    track.style.height = `${size}px`;
+  if (clone) {
+    li.setAttribute("aria-hidden", "true");
+    a.tabIndex = -1;
   }
-  if (empty) empty.hidden = albums.length > 0;
-  let n = 0;
-  for (const it of L.items) {
-    const album = albums[it.album];
-    let node;
-    if (it.kind === "title") {
-      node = document.createElement("div");
-      node.className = "scroll-item scroll-title";
-      const t = document.createElement("strong");
-      t.textContent = album.title;
-      node.append(t);
-      if (album.date) {
-        const d = document.createElement("span");
-        d.textContent = album.date;
-        node.append(d);
-      }
-    } else {
-      const p = album.photos[it.index];
-      const i = n++;
-      node = document.createElement("button");
-      node.type = "button";
-      node.className = "scroll-item shot";
-      node.setAttribute("aria-label", `${album.title}：第 ${it.index + 1} 張，放大看`);
+  li.append(a);
+  return li;
+}
+
+// ── 圓環 ──
+const state = { albums: [], cards: [], angle: 0, speed: 0, radius: 0, hovering: false, paused: false, focusIndex: null, focusAngle: 0, visible: true, frame: 0, last: null };
+const isRing = () => showcase.classList.contains("is-ring");
+
+function placeCards() {
+  const n = state.cards.length;
+  if (!n) return;
+  state.radius = ringRadius(state.cards[0].offsetWidth, n);
+  showcase.style.setProperty("--r", `${state.radius.toFixed(1)}px`);
+  state.cards.forEach((li, i) => li.style.setProperty("--rot", `${(i * 360) / n}deg`));
+}
+
+function paint() {
+  const n = state.cards.length;
+  ring.style.setProperty("--a", `${state.angle.toFixed(3)}deg`);
+  state.cards.forEach((li, i) => li.style.setProperty("--mist", mist((i * 360) / n + state.angle).toFixed(3)));
+}
+
+function tick(now) {
+  state.frame = 0;
+  const dt = state.last === null ? 0 : now - state.last;
+  state.last = now;
+  const still = state.paused || state.hovering || state.focusIndex !== null;
+  state.speed = approach(state.speed, still ? 0 : DEG_PER_SEC, dt, SPEED_TAU_MS);
+  state.angle = state.focusIndex === null ? nextAngle(state.angle, state.speed, dt) : approach(state.angle, state.focusAngle, dt, FOCUS_TAU_MS);
+  paint();
+  run();
+}
+
+function run() {
+  if (state.frame || !isRing() || !state.visible) return;
+  state.frame = requestAnimationFrame(tick);
+}
+
+function halt() {
+  cancelAnimationFrame(state.frame);
+  state.frame = 0;
+  state.last = null;
+}
+
+function buildRing() {
+  halt();
+  const albums = state.albums;
+  const ringOn = albums.length > 0 && !reducedMotion.matches;
+  const slots = ringOn ? ringSlots(albums.length) : albums.map((_, k) => ({ album: k, clone: false }));
+  state.cards = slots.map((s) => albumCard(albums[s.album], s.clone));
+  ring.replaceChildren(...state.cards);
+  showcase.classList.toggle("is-ring", ringOn);
+  showcase.hidden = !albums.length;
+  bar.hidden = !ringOn;
+  if (!ringOn) return;
+  try {
+    placeCards();
+    paint();
+    requestAnimationFrame(() => showcase.classList.add("is-ready"));
+    run();
+  } catch {
+    showcase.classList.remove("is-ring");
+  }
+}
+
+showcase.addEventListener("pointerenter", (e) => {
+  if (e.pointerType === "mouse") state.hovering = true;
+});
+showcase.addEventListener("pointerleave", () => (state.hovering = false));
+// 只有鍵盤（:focus-visible）才轉到正前方：滑鼠按下去時卡片不能跑掉
+ring.addEventListener("focusin", (e) => {
+  const li = e.target.closest("li");
+  if (!isRing() || !li || !e.target.matches(":focus-visible")) return;
+  state.focusIndex = state.cards.indexOf(li);
+  state.focusAngle = frontAngle(state.focusIndex, state.cards.length, state.angle);
+});
+ring.addEventListener("focusout", (e) => {
+  if (!ring.contains(e.relatedTarget)) state.focusIndex = null;
+});
+pauseBtn.addEventListener("click", () => {
+  state.paused = !state.paused;
+  pauseBtn.setAttribute("aria-pressed", String(state.paused));
+});
+reducedMotion.addEventListener("change", buildRing);
+new IntersectionObserver(([entry]) => {
+  state.visible = entry.isIntersecting;
+  if (state.visible) run();
+  else halt();
+}).observe(showcase);
+new ResizeObserver(() => {
+  if (isRing()) placeCards();
+}).observe(showcase);
+
+// ── 一本相簿 ──
+let photos = [];
+let albumTitle = "";
+function showAlbum(album) {
+  photos = album.photos;
+  albumTitle = album.title;
+  document.title = `${album.title} — 相簿 — 慈惠道場`;
+  $("albumTitle").textContent = album.title;
+  $("albumDate").textContent = album.date;
+  $("albumPhotos").replaceChildren(
+    ...album.photos.map((p, i) => {
+      const li = document.createElement("li");
+      li.style.setProperty("--i", String(Math.min(i, 12)));
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "shot";
+      b.setAttribute("aria-label", `${album.title}：第 ${i + 1} 張，放大看`);
       const img = document.createElement("img");
       img.src = p.thumb;
       img.alt = p.alt || "";
       img.loading = "lazy";
-      img.width = Math.round(it.w);
-      img.height = Math.round(it.h);
-      node.append(img);
-      node.addEventListener("click", () => open(i));
-    }
-    Object.assign(node.style, { left: `${it.x + shift}px`, top: `${it.y}px`, width: `${it.w}px`, height: `${it.h}px` });
-    track.append(node);
-  }
-  // 手卷：一打開就在最右邊（卷首）
-  if (!hang) paper.scrollLeft = paper.scrollWidth;
+      img.width = p.w;
+      img.height = p.h;
+      b.append(img);
+      b.addEventListener("click", () => open(i));
+      li.append(b);
+      return li;
+    })
+  );
+  showcase.hidden = true;
+  bar.hidden = true;
+  $("albumView").hidden = false;
 }
-
-// 滾輪往下＝往卷子後面看＝往左捲（只有手卷、而且還捲得動的時候才接手，不擋住整頁往下捲）
-paper.addEventListener(
-  "wheel",
-  (e) => {
-    const dy = mode === "hand" ? wheelPixels(e, paper.clientWidth) : null;
-    if (dy === null) return; // 放大縮小網頁、橫向滑動：照瀏覽器原本的做法
-    const max = paper.scrollWidth - paper.clientWidth;
-    const next = paper.scrollLeft - dy;
-    if ((dy > 0 && paper.scrollLeft <= 0) || (dy < 0 && paper.scrollLeft >= max)) return; // 到底了：讓整頁捲
-    e.preventDefault();
-    paper.scrollLeft = Math.max(0, Math.min(max, next));
-  },
-  { passive: false }
-);
 
 // ── 看大圖 ──
 let current = 0;
 function show(i) {
   current = i;
-  const p = flat[i];
+  const p = photos[i];
   if (!p) return;
   $("viewerImg").src = p.src;
   $("viewerImg").alt = p.alt || "";
-  $("viewerCap").textContent = `${p.album}　${i + 1} / ${flat.length}`;
-  // 先載入左右兩張，換的時候比較快
-  for (const k of [stepIndex(i, flat.length, 1), stepIndex(i, flat.length, -1)]) new Image().src = flat[k].src;
+  $("viewerCap").textContent = `${albumTitle}　${i + 1} / ${photos.length}`;
+  for (const k of [stepIndex(i, photos.length, 1), stepIndex(i, photos.length, -1)]) new Image().src = photos[k].src;
 }
 function open(i) {
   show(i);
   if (!viewer.open) viewer.showModal();
 }
-// 跟畫卷一樣往左是「下一張」
-$("viewerNext").addEventListener("click", () => show(stepIndex(current, flat.length, 1)));
-$("viewerPrev").addEventListener("click", () => show(stepIndex(current, flat.length, -1)));
+$("viewerNext").addEventListener("click", () => show(stepIndex(current, photos.length, 1)));
+$("viewerPrev").addEventListener("click", () => show(stepIndex(current, photos.length, -1)));
 $("viewerClose").addEventListener("click", () => viewer.close());
 viewer.addEventListener("click", (e) => {
-  if (e.target === viewer) viewer.close(); // 點外面關掉
+  if (e.target === viewer) viewer.close();
 });
 viewer.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowLeft") show(stepIndex(current, flat.length, 1));
-  if (e.key === "ArrowRight") show(stepIndex(current, flat.length, -1));
+  if (e.key === "ArrowRight") show(stepIndex(current, photos.length, 1));
+  if (e.key === "ArrowLeft") show(stepIndex(current, photos.length, -1));
 });
-// 手機：在大圖上左右滑換張（手指往右滑＝看左邊那張＝下一張）
 let touchX = null;
 viewer.addEventListener("touchstart", (e) => (touchX = e.touches[0].clientX), { passive: true });
 viewer.addEventListener("touchend", (e) => {
   if (touchX === null) return;
   const dx = e.changedTouches[0].clientX - touchX;
   touchX = null;
-  if (Math.abs(dx) > 40) show(stepIndex(current, flat.length, dx > 0 ? 1 : -1));
+  if (Math.abs(dx) > 40) show(stepIndex(current, photos.length, dx < 0 ? 1 : -1));
 });
 
-let currentAlbums = [];
-render(currentAlbums);
-// 照片清單到了、排好之後才展開：不然紙先用空的高度展開，清單一到下軸就跳一大段（test/gallery.test.mjs 9）
-loadAlbums()
-  .then((albums) => render((currentAlbums = albums)))
-  .finally(() => requestAnimationFrame(() => scroll.classList.remove("waiting")));
-// 紙的寬度跟上次排版時不一樣（轉手機方向、捲軸出現或消失、調整視窗）就重排：紙、軸、照片要用同一個寬度
-new ResizeObserver(() => {
-  if (paper.offsetWidth !== laidOutWidth) render(currentAlbums);
-}).observe(paper);
-// 換成手卷／掛軸、或手卷的視窗高度變了（紙寬可能剛好沒變）：也要重排
-addEventListener("resize", () => {
-  if (layoutKey() !== laidOutKey) render(currentAlbums);
-});
+function render(albums) {
+  state.albums = albums;
+  empty.hidden = albums.length > 0;
+  const album = pickAlbum(albums, location.search);
+  if (album) showAlbum(album);
+  else buildRing();
+}
+
+loadAlbums().then(render);
 window.__debug = {
   ...(window.__debug || {}),
-  gallery: {
-    render: (albums) => render((currentAlbums = albums)), // 除錯用：換一組相簿看排起來的樣子
-    photos: () => flat
-  }
+  gallery: { render, state: () => ({ ...state, cards: state.cards.length }) } // 除錯用：換一組相簿看排起來的樣子
 };

@@ -145,7 +145,8 @@ a {
 .pending,
 footer,
 .viewer-bar button,
-.scroll-hint,
+.showcase-hint,
+.ring-pause,
 .year-legend,
 .todo-tag {
   font-family: var(--sans);
@@ -156,7 +157,7 @@ footer,
 .hero h1,
 h2,
 .event-name,
-.scroll-title strong {
+.album-card strong {
   font-family: var(--brush);
   font-weight: 400;
   font-synthesis: none;
@@ -808,58 +809,167 @@ p {
   color: var(--seal);
 }
 
-/* ── 相簿：古代畫卷（紙、裱綾、捲軸都是 AI 生成的圖，tools/prep_scroll.py） ──
-   --ph：紙多高（js/gallery-view.js 依照片高度設定）。紙的圖上下各有約一成是裱綾，照片放在中間的宣紙上 */
-.scroll-wrap {
-  max-width: none;
-  padding: 24px 0 72px;
+/* ── 相簿：照片圓環慢轉（docs/spec-gallery-showcase.md） ──
+   沒有 is-ring（減少動畫、3D 程式沒跑）就是一般的卡片格子。
+   --r：圓環半徑、--a：轉到幾度（js/gallery-view.js 每格設）、--rot：這張卡片在圓環上的位置、--mist：背面的霧 */
+.gallery-wrap {
+  max-width: 1200px;
+  padding: 16px 20px 72px;
 }
-.scroll {
-  --ph: 500px;
+.showcase {
+  --card-w: clamp(120px, 13vw, 196px);
+}
+.album-ring {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album-card {
   position: relative;
-  margin: 0 auto;
-  max-width: 1440px;
-  padding: calc(var(--ph) * 0.14) 72px;
-  overflow: clip; /* 展開時滾動的那捆捲軸，跑到卷子外面的部分裁掉（不會把頁面撐寬、撐長）；兩端的軸本身都在卷子裡面 */
-}
-.scroll-paper {
-  position: relative;
-  box-sizing: border-box;
-  height: var(--ph);
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: calc(var(--ph) * 0.14) 0;
-  background: url("assets/scroll/paper.webp") repeat-x 0 0 / auto 100%;
-  background-attachment: local; /* 紙跟著照片一起捲 */
-  box-shadow: 0 16px 32px rgba(60, 50, 40, 0.16);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(122, 92, 44, 0.45) transparent;
-  animation: unroll 1600ms var(--ease) both; /* 打開頁面時從右往左慢慢展開 */
-}
-.scroll-track {
-  position: relative;
-}
-.scroll-item {
-  position: absolute;
-}
-.scroll-title {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--gold-hair, var(--line));
+  border-radius: 6px;
+  background: var(--paper-light);
+  box-shadow: 0 10px 24px rgba(60, 50, 40, 0.16);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+}
+.album-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 3px;
+  margin-bottom: 4px;
+}
+.album-card strong {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.album-card span {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.album-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--paper);
+  opacity: var(--mist, 0);
+  pointer-events: none;
+}
+.album-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+/* 圓環：從斜上方看一圈卡片。外面裁掉，不撐寬頁面 */
+.showcase.is-ring {
+  display: grid;
+  place-items: center;
+  height: clamp(420px, 66vh, 640px);
+  perspective: 1500px;
+  overflow: clip;
+  opacity: 0;
+  transition: opacity 1800ms var(--ease);
+}
+.showcase.is-ring.is-ready {
+  opacity: 1;
+}
+.showcase[hidden] {
+  display: none;
+}
+.showcase.is-ring .album-ring {
+  display: block;
+  position: relative;
+  width: var(--card-w);
+  aspect-ratio: 3 / 4.6;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--r, 400px) * -1)) rotateX(-14deg) rotateZ(-7deg) rotateY(var(--a, 0deg));
+}
+.showcase.is-ring .album-ring > li {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(var(--rot, 0deg)) translateZ(var(--r, 400px));
+}
+.showcase.is-ring .album-card {
+  height: 100%;
+}
+.showcase-bar {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  writing-mode: vertical-rl;
-  font-family: var(--serif);
-  letter-spacing: 0.24em;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
 }
-.scroll-title strong {
-  font-size: 22px;
+.showcase-bar[hidden] {
+  display: none;
 }
-.scroll-title span {
+.showcase-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.ring-pause {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: background-color 400ms var(--ease), color 400ms var(--ease);
+}
+.ring-pause[aria-pressed="true"] {
+  background: var(--paper-light);
+  color: var(--text);
+}
+.gallery-empty {
+  max-width: 480px;
+  margin: 24px auto;
+}
+.gallery-noscript {
+  text-align: center;
+  color: var(--text-soft);
+}
+/* 一本相簿：照片格子 */
+.album-back {
+  display: inline-block;
+  margin-bottom: 8px;
   font-size: 14px;
   color: var(--text-soft);
 }
+.album-view h2 {
+  margin: 0;
+}
+.album-date {
+  margin: 4px 0 24px;
+  color: var(--text-soft);
+}
+.album-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album-photos li {
+  animation: rise 900ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
 /* 照片像裱在宣紙上：一圈白紙邊、淡淡的陰影 */
 .shot {
+  display: block;
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -869,59 +979,11 @@ p {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   border: 4px solid #fbf8f2;
   box-shadow: 0 4px 12px rgba(60, 50, 40, 0.18);
-}
-.scroll-empty {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(420px, 80%);
-  transform: translate(-50%, -50%);
-}
-/* 兩端捲起來的軸：比紙高一點（玉軸頭露出來），右端左右翻轉 */
-.scroll-end {
-  position: absolute;
-  top: calc(var(--ph) * 0.015);
-  height: calc(var(--ph) * 1.25);
-  width: auto;
-  pointer-events: none;
-  filter: drop-shadow(6px 10px 12px rgba(40, 30, 20, 0.3));
-  z-index: 2;
-}
-.scroll-end-right {
-  right: calc(72px - var(--ph) * 0.125);
-  transform: scaleX(-1);
-}
-/* 照片清單還沒到（js/gallery-view.js 掛 waiting）：展開停在第一格，排好了才開始，下軸才不會跳 */
-.scroll.waiting .scroll-paper,
-.scroll.waiting .rod-lane {
-  animation-play-state: paused;
-}
-/* 展開時從右邊滾到左邊的那捆捲軸 */
-.rod-lane {
-  position: absolute;
-  inset: 0 72px;
-  pointer-events: none;
-  animation: rod-roll 1600ms var(--ease) both;
-  z-index: 2;
-}
-.rod-lane .scroll-end-left {
-  left: calc(var(--ph) * -0.125);
-}
-.hang-top,
-.hang-bottom {
-  display: none;
-}
-.scroll-hint {
-  margin: 16px auto 0;
-  max-width: 1440px;
-  padding: 0 40px;
-  font-size: 13px;
-  color: var(--text-soft);
-  text-align: right;
 }
 
 /* 看大圖 */
@@ -993,38 +1055,6 @@ footer a {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes unroll {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes unroll-down {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes rod-roll {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-@keyframes rod-drop {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(100%);
   }
 }
 
@@ -1725,54 +1755,26 @@ footer a {
 
 /* ── 手機 ── */
 @media (max-width: 720px) {
-  /* 掛軸：直的，從上往下展開。--pw：紙多寬（js/gallery-view.js 設定）。
-     紙的圖左右各有約一成四是裱綾；上端是天杆和掛繩，下端是地軸（展開時往下滾） */
-  .scroll {
-    --pw: 327px;
-    padding: calc(var(--pw) * 0.24) 7.5% calc(var(--pw) * 0.12); /* 左右留白跟著畫面寬：上下兩根軸比紙寬一點，不能超出畫面 */
+  .showcase {
+    --card-w: 116px;
   }
-  .scroll-paper {
-    height: auto;
-    overflow: hidden;
-    padding: 24px calc(var(--pw) * 0.14);
-    background: url("assets/scroll/paper-v.webp") repeat-y 0 0 / 100% auto;
-    background-attachment: scroll;
-    animation-name: unroll-down;
+  .showcase.is-ring {
+    height: 440px;
+    perspective: 1000px;
   }
-  .scroll-end {
-    display: none;
+  .album-ring {
+    gap: 16px;
   }
-  .hang-top,
-  .hang-bottom {
-    display: block;
-    position: absolute;
-    width: calc(var(--pw) * 1.136);
-    height: auto;
-    pointer-events: none;
-    filter: drop-shadow(4px 8px 10px rgba(40, 30, 20, 0.28));
-    z-index: 2;
+  .album-card strong {
+    font-size: 14px;
   }
-  .hang-top {
-    left: calc(7.5% - var(--pw) * 0.068);
-    top: calc(var(--pw) * 0.24 - var(--pw) * 0.236);
+  .showcase-bar {
+    flex-direction: column;
+    gap: 8px;
   }
-  .rod-lane {
-    inset: calc(var(--pw) * 0.24) 7.5% calc(var(--pw) * 0.12);
-    transform: translateY(100%); /* 平常就停在卷子下緣（減少動畫時也一樣） */
-    animation-name: rod-drop;
-  }
-  .rod-lane .hang-bottom {
-    left: calc(var(--pw) * -0.068);
-    top: calc(var(--pw) * -0.084);
-  }
-  .scroll-title {
-    writing-mode: horizontal-tb;
-    flex-direction: row;
-    justify-content: center;
-    letter-spacing: 0.12em;
-  }
-  .scroll-hint {
-    display: none;
+  .album-photos {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
 }
 @media (max-width: 520px) {
@@ -1810,8 +1812,7 @@ footer a {
   .hero-text {
     animation: none;
   }
-  .scroll-paper,
-  .rod-lane {
+  .album-photos li {
     animation: none;
   }
   .journey,

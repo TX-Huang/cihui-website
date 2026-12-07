@@ -1,131 +1,145 @@
-// 相簿（gallery.html）：用古代畫卷的方式呈現
-// 1. 電腦：一卷橫向的手卷。跟古畫一樣從右往左看——第一本相簿在最右邊，往左捲動看下去
-//    每本相簿開頭有一欄直排的題字（相簿名稱、日期），後面是照片；照片同樣高、保留原本的長寬比
-//    相簿內照片間距小，相簿跟相簿之間空大一點（像畫卷上的段落）
-// 2. 手機：改成直立的掛軸，從上往下看，照片寬度跟紙一樣寬
-// 3. 點照片放大看：左右切換、到頭會繞回來；Esc 或點外面關掉
-// 4. 打開頁面時畫卷慢慢展開（約 1.6 秒）；要求減少動畫就直接攤開
-// 5. 還沒有照片：畫卷上放一個「待填」框
+// 相簿（gallery.html）：照片圓環慢轉。規格 docs/spec-gallery-showcase.md（S1–S14）
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { scrollLayout, stepIndex, wheelPixels } from "../js/scroll.js";
-import { visibleAlbums } from "../js/gallery.js";
+import { readFileSync, existsSync } from "node:fs";
+import { ringRadius, ringSlots, nextAngle, approach, frontAngle, mist, MAX_DT_MS, DEG_PER_SEC, MIN_CARDS } from "../js/showcase.js";
+import { visibleAlbums, stepIndex, albumHref, pickAlbum } from "../js/gallery.js";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const css = () => read("pages.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const html = () => read("gallery.html");
+const view = () => read("js/gallery-view.js");
 const photo = (w, h) => ({ src: "x.webp", thumb: "x-t.webp", w, h, alt: "" });
 const albums = [
-  { title: "瑤池金母聖誕", date: "農曆七月十八", photos: [photo(1600, 1067), photo(1067, 1600), photo(1600, 900)] },
-  { title: "道場一景", date: "", photos: [photo(1200, 1200), photo(1600, 1067)] }
+  { id: "a", title: "瑤池金母聖誕", date: "農曆七月十八", photos: [photo(1600, 1067), photo(1067, 1600)] },
+  { id: "b", title: "道場一景", date: "", photos: [photo(1200, 1200)] }
 ];
-const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-test("hand scroll (desktop): read right to left, the first album at the right end; titles first; photos share a height", () => {
-  const H = 360;
-  const L = scrollLayout(albums, { mode: "hand", size: H });
-  const items = L.items;
-  const titles = items.filter((i) => i.kind === "title");
-  const photos = items.filter((i) => i.kind === "photo");
-  assert.equal(titles.length, 2);
-  assert.equal(photos.length, 5);
-  const right = (i) => i.x + i.w;
-  assert.ok(right(titles[0]) >= Math.max(...items.map(right)) - 1e-9, "the first album's title is at the right end");
-  // 閱讀順序：每一個都在前一個的左邊
-  for (let k = 1; k < items.length; k++) assert.ok(right(items[k]) <= items[k - 1].x + 1e-9, `item ${k} is left of item ${k - 1}`);
-  for (const p of photos) {
-    assert.equal(p.h, H);
-    const src = albums[p.album].photos[p.index];
-    assert.ok(Math.abs(p.w / p.h - src.w / src.h) < 1e-9, "keeps its shape");
+test("S1/S10. ring geometry: radius from card width and count (DeSandro), cards fit side by side", () => {
+  const r = ringRadius(200, 12, 1);
+  assert.ok(Math.abs(r - 100 / Math.tan(Math.PI / 12)) < 1e-9);
+  assert.ok(ringRadius(200, 12, 1.2) > r, "gap widens the ring");
+  const n = 10, w = 120, R = ringRadius(w, n, 1.18);
+  assert.ok(2 * R * Math.sin(Math.PI / n) >= w, "neighbours do not overlap");
+  assert.ok(2 * R + w < 700, `phone ring stays compact (${Math.round(2 * R + w)}px)`);
+});
+
+test("S2. slow: a full turn takes at least 60 seconds", () => {
+  assert.ok(DEG_PER_SEC > 0 && 360 / DEG_PER_SEC >= 60, `${360 / DEG_PER_SEC}s per turn`);
+});
+
+test("S3. no jumps: angle grows with elapsed time, but one frame counts at most 50 ms", () => {
+  assert.equal(MAX_DT_MS, 50);
+  assert.ok(Math.abs(nextAngle(0, 6, 16) - 6 * 0.016) < 1e-9);
+  assert.ok(Math.abs(nextAngle(10, 6, 5000) - (10 + 6 * 0.05)) < 1e-9, "after a hidden tab, only one small step");
+  assert.equal(nextAngle(10, 6, -20), 10, "clock going backwards does not move it");
+});
+
+test("S2. easing: speed glides toward the target every frame, never snaps to it", () => {
+  let v = 6;
+  const seen = [v];
+  for (let k = 0; k < 30; k++) seen.push((v = approach(v, 0, 16, 600)));
+  for (let k = 1; k < seen.length; k++) {
+    assert.ok(seen[k] < seen[k - 1], "always slower than the frame before");
+    assert.ok(seen[k - 1] - seen[k] < 0.5, "never a big drop in one frame");
   }
-  for (const a of items) for (const b of items) if (a !== b) assert.ok(!overlap(a, b), "nothing overlaps");
-  // 相簿內的間距 < 相簿之間的間距
-  const inner = photos[0].x - right(photos[1]);
-  const between = photos[2].x - right(titles[1]);
-  assert.ok(between > inner, `albums are separated (${between} > ${inner})`);
-  assert.ok(Math.abs(L.length - (Math.max(...items.map(right)) + L.margin)) < 1e-9 && Math.min(...items.map((i) => i.x)) >= L.margin - 1e-9, "margins at both ends");
+  assert.ok(seen.at(-1) > 0 && seen.at(-1) < 3, "still gliding after half a second");
+  let w = 6;
+  for (let k = 0; k < 600; k++) w = approach(w, 0, 16, 600);
+  assert.ok(Math.abs(w) < 1e-3, "eventually stops (about 10 s of frames)");
+  assert.ok(approach(0, 6, 5000, 600) <= approach(0, 6, MAX_DT_MS, 600) + 1e-9, "a long frame does not jump either");
 });
 
-test("hanging scroll (phones): top to bottom, photos as wide as the paper", () => {
-  const W = 320;
-  const L = scrollLayout(albums, { mode: "hang", size: W });
-  const items = L.items;
-  for (let k = 1; k < items.length; k++) assert.ok(items[k].y >= items[k - 1].y + items[k - 1].h - 1e-9, `item ${k} below item ${k - 1}`);
-  for (const p of items.filter((i) => i.kind === "photo")) {
-    assert.equal(p.w, W);
-    const src = albums[p.album].photos[p.index];
-    assert.ok(Math.abs(p.w / p.h - src.w / src.h) < 1e-9);
+test("S4. fewer than 10 albums: repeat to fill the ring; only the first copy is focusable", () => {
+  assert.equal(MIN_CARDS, 10);
+  const s = ringSlots(2);
+  assert.equal(s.length, 10);
+  assert.deepEqual(s.map((x) => x.album), [0, 1, 0, 1, 0, 1, 0, 1, 0, 1]);
+  assert.deepEqual(s.filter((x) => !x.clone).map((x) => x.album), [0, 1]);
+  assert.equal(ringSlots(3).length, 12, "whole copies only, so the order keeps repeating");
+  assert.equal(ringSlots(14).length, 14);
+  assert.ok(ringSlots(14).every((x) => !x.clone));
+  assert.deepEqual(ringSlots(0), []);
+});
+
+test("S6. focus turns the ring the short way so the card faces front", () => {
+  const n = 12, step = 360 / n;
+  for (const cur of [0, 37, -400, 719, 1000.5]) {
+    for (let i = 0; i < n; i++) {
+      const t = frontAngle(i, n, cur);
+      assert.ok(Math.abs(t - cur) <= 180 + 1e-9, `short way (${cur} → ${t})`);
+      const facing = (((i * step + t) % 360) + 360) % 360;
+      assert.ok(facing < 1e-9 || 360 - facing < 1e-9, `card ${i} faces front`);
+    }
   }
 });
 
-test("an empty album list still makes a short scroll (for the 待填 note)", () => {
-  const L = scrollLayout([], { mode: "hand", size: 360 });
-  assert.equal(L.items.length, 0);
-  assert.ok(L.length > 0);
+test("S7. mist: none at the front, thickest at the back, same on both sides", () => {
+  assert.equal(mist(0), 0);
+  assert.ok(mist(180) > 0.4 && mist(180) <= 0.7);
+  assert.ok(Math.abs(mist(90) - mist(-90)) < 1e-9);
+  assert.ok(mist(90) > 0 && mist(90) < mist(180));
+  assert.ok(Math.abs(mist(360 + 30) - mist(30)) < 1e-9);
 });
 
-test("the viewer steps through photos and wraps around", () => {
+test("S5/S12. album links and lookup", () => {
+  assert.equal(albumHref("dojo"), "gallery.html?album=dojo");
+  assert.equal(albumHref("a b&c"), "gallery.html?album=a%20b%26c");
+  const list = visibleAlbums(albums);
+  assert.equal(pickAlbum(list, "?album=b").title, "道場一景");
+  assert.equal(pickAlbum(list, "?album=nope"), null);
+  assert.equal(pickAlbum(list, ""), null);
+  assert.deepEqual(visibleAlbums([{ id: "x", title: "空的", photos: [] }]), [], "沒照片的相簿不排");
+});
+
+test("S12. the viewer steps through photos and wraps around", () => {
   assert.equal(stepIndex(0, 5, 1), 1);
   assert.equal(stepIndex(4, 5, 1), 0);
   assert.equal(stepIndex(0, 5, -1), 4);
   assert.equal(stepIndex(2, 1, 1), 0);
 });
 
-test("the page: unrolls slowly once, not at all with reduced motion; a 待填 note while there are no photos", () => {
-  const css = read("pages.css");
-  const unroll = css.match(/\.scroll-paper\s*\{[^}]*animation:\s*unroll\s+(\d+)ms/);
-  assert.ok(unroll && Number(unroll[1]) >= 1200, "unrolls over at least 1.2 s");
-  assert.match(css, /@keyframes unroll/);
-  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(reduced, /\.scroll-paper[^{]*\{[^}]*animation:\s*none/, "reduced motion: already open");
-  const html = read("gallery.html");
-  assert.match(html, /<div class="todo[^"]*"[^>]*>[\s\S]*?待填[\s\S]*?<\/div>/, "a 待填 note");
-  assert.deepEqual(visibleAlbums([{ id: "a", title: "空的", photos: [] }]), [], "沒照片的相簿不排");
-  assert.match(html, /<dialog[^>]*class="viewer"/, "a photo viewer");
+test("the scroll (畫卷) is gone from the gallery", () => {
+  const h = html();
+  assert.doesNotMatch(h, /scroll-paper|scrollTrack|rod-lane|hang-top|assets\/scroll\//);
+  assert.doesNotMatch(css(), /\.scroll-paper|\.rod-lane|@keyframes unroll|@keyframes rod-/);
+  assert.ok(!existsSync(new URL("../js/scroll.js", import.meta.url)), "js/scroll.js removed");
 });
 
-// 6. 滾輪：滾輪往下＝往左捲；Firefox 用「行」算也要換成像素；按著 Ctrl（放大縮小網頁）、橫向滑動就不接手
-test("wheel: down scrolls the hand scroll leftward, line/page units become pixels, ctrl-zoom and sideways swipes are left alone", () => {
-  assert.equal(wheelPixels({ deltaY: 100, deltaX: 0, deltaMode: 0 }, 1000), 100);
-  assert.equal(wheelPixels({ deltaY: 3, deltaX: 0, deltaMode: 1 }, 1000), 48, "3 lines ≈ 48 px");
-  assert.equal(wheelPixels({ deltaY: 1, deltaX: 0, deltaMode: 2 }, 1000), 900, "a page ≈ 90% of the view");
-  assert.equal(wheelPixels({ deltaY: 100, deltaX: 0, deltaMode: 0, ctrlKey: true }, 1000), null, "ctrl + wheel zooms the page");
-  assert.equal(wheelPixels({ deltaY: 10, deltaX: 80, deltaMode: 0 }, 1000), null, "sideways trackpad swipe scrolls natively");
+test("S5/S8/S11/S13. page structure: a list of links, a pause button, a 待填 note, a viewer, noscript note", () => {
+  const h = html();
+  assert.match(h, /<ul[^>]*id="albumRing"/, "cards live in a real list");
+  assert.match(h, /<button[^>]*id="ringPause"[^>]*aria-pressed="false"/, "pause button (WCAG 2.2.2)");
+  assert.match(h, /<div class="todo[^"]*"[^>]*>[\s\S]*?待填[\s\S]*?<\/div>/, "a 待填 note");
+  assert.match(h, /<dialog[^>]*class="viewer"/, "a photo viewer");
+  assert.match(h, /<noscript>[\s\S]*?<\/noscript>/, "noscript note");
+  assert.match(h, /<a[^>]*href="gallery\.html"[^>]*data-t="t\d+"[^>]*>[^<]*回相簿/, "back link in the album view");
+  assert.match(h, /<script type="module" src="js\/gallery-view\.js"><\/script>/);
+  const v = view();
+  assert.match(v, /albumHref\(/, "cards link to the album");
+  assert.match(v, /aria-hidden", "true"/, "copies are hidden from screen readers");
+  assert.match(v, /tabIndex = -1/, "copies are skipped by Tab");
+  assert.match(v, /aria-label/, "cards read the album name");
 });
 
-// 7. 手機掛軸的下軸：平常就停在卷子下緣（不是靠動畫搬過去，減少動畫時才不會不見）；
-//    展開時滾下去的那根軸不能把頁面撐長（卷子外面的部分裁掉）
-test("phones: the bottom roller rests at the bottom even without animation, and never stretches the page", () => {
-  const css = read("pages.css");
-  const phone = css.slice(css.indexOf("@media (max-width: 720px)"));
-  assert.match(phone, /\.rod-lane\s*\{[^}]*transform:\s*translateY\(100%\)/, "rests at the bottom");
-  assert.match(css, /\n\.scroll\s*\{[^}]*overflow:\s*clip/, "the moving roller is clipped to the scroll");
-  assert.doesNotMatch(css, /overflow-clip-margin/, "no clip margin (it would make the page wider)");
+test("S9/S11/S14. 3D only when enhanced; reduced motion = still grid; offscreen = no turning", () => {
+  const c = css();
+  assert.match(c, /\.album-ring\s*\{[^}]*display:\s*grid/, "plain grid by default");
+  assert.match(c, /\.showcase\.is-ring \.album-ring\s*\{[^}]*transform-style:\s*preserve-3d/, "3D only with is-ring");
+  assert.match(c, /\.showcase\.is-ring\s*\{[^}]*perspective:/);
+  assert.match(c, /\.showcase\.is-ring\s*\{[^}]*overflow:\s*(hidden|clip)/, "the ring never widens the page");
+  const v = view();
+  assert.match(v, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
+  assert.match(v, /addEventListener\("change"/, "follows the setting when it changes");
+  assert.match(v, /IntersectionObserver/);
+  assert.match(v, /requestAnimationFrame/);
+  assert.doesNotMatch(v, /setInterval/, "frames come from the browser, not a timer");
 });
 
-// 9. 2026-12-06 手機相簿進場怪怪的：一打開就開始展開，照片清單還沒到、紙只有 48px 高；清單到了紙突然變 720px，
-//    下軸一格跳 124px（網路慢的手機上，下軸先卡在上面再跳）。照片排好之前，展開停在第一格；排好了才開始
-test("the scroll waits for the photo list before it unrolls (no jump of the bottom roller)", () => {
-  const view = read("js/gallery-view.js");
-  assert.match(view, /^scroll\.classList\.add\("waiting"\);/m, "一載入就先停住（程式沒跑就不停，照舊展開）");
-  assert.match(view, /loadAlbums\(\)[\s\S]*?\.finally\(\(\) => requestAnimationFrame\(\(\) => scroll\.classList\.remove\("waiting"\)\)\)/, "清單到了（或讀不到）、排好之後的下一格才開始");
-  const css = read("pages.css");
-  assert.match(css, /\.scroll\.waiting \.scroll-paper,\s*\.scroll\.waiting \.rod-lane\s*\{[^}]*animation-play-state:\s*paused/);
-});
-
-// 8. 畫卷用 AI 生成的圖（紙和裱綾、捲起來的軸、掛軸上下端），不再用程式畫的漸層（太平、太假）
-test("the scroll is built from the generated pictures, not CSS-drawn gradients", async () => {
-  const { existsSync } = await import("node:fs");
-  for (const f of ["paper.webp", "paper-v.webp", "end.webp", "hang-top.webp", "hang-bottom.webp"]) {
-    assert.ok(existsSync(new URL(`../assets/scroll/${f}`, import.meta.url)), f);
-  }
-  const html = read("gallery.html");
-  assert.ok((html.match(/<img[^>]*src="assets\/scroll\/end\.webp"[^>]*aria-hidden="true"/g) || []).length >= 2, "rolled ends on both sides");
-  assert.match(html, /src="assets\/scroll\/hang-top\.webp"/);
-  assert.match(html, /src="assets\/scroll\/hang-bottom\.webp"/);
-  const css = read("pages.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.match(css, /\.scroll-paper\s*\{[^}]*url\("assets\/scroll\/paper\.webp"\)/, "paper texture on desktop");
-  assert.match(css.slice(css.indexOf("@media (max-width: 720px)")), /url\("assets\/scroll\/paper-v\.webp"\)/, "paper texture on phones");
-  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/rod|scroll|end|hang/.test(m[1])) assert.doesNotMatch(m[2], /linear-gradient/, `${m[1].trim()}: no drawn gradients`);
-  }
+test("S2/S6. hover and focus slow the ring down; focus brings the card to the front", () => {
+  const v = view();
+  for (const ev of ["pointerenter", "pointerleave", "focusin", "focusout"]) assert.match(v, new RegExp(`"${ev}"`), ev);
+  assert.match(v, /frontAngle\(/);
+  assert.match(v, /approach\(/);
+  assert.match(v, /nextAngle\(/);
 });

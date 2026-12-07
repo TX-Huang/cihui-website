@@ -37,25 +37,25 @@
         </div>
       </div>
 
-      <div class="content scroll-wrap">
-        <div class="scroll" id="scroll">
-          <div class="scroll-paper" id="scrollPaper" tabindex="0" aria-label="相簿畫卷，可以左右捲動">
-            <div class="scroll-track" id="scrollTrack">
-              <div class="scroll-empty" id="scrollEmpty" data-no-t="放照片的位置：相簿有照片就不顯示，照片在素材後台的相簿加">
-                <div class="todo"><span class="todo-tag">待填</span>照片整理中：法會、道場的照片（一場活動一個資料夾，附上活動名稱和日期）。</div>
-              </div>
-            </div>
-          </div>
-          <!-- 兩端捲起來的軸（AI 生成的圖，tools/prep_scroll.py）：右端固定，左端在展開時從右滾到左 -->
-          <img class="scroll-end scroll-end-right" src="assets/scroll/end.webp" alt="" aria-hidden="true" />
-          <!-- 手機掛軸：上端的天杆和掛繩 -->
-          <img class="hang-top" src="assets/scroll/hang-top.webp" alt="" aria-hidden="true" />
-          <div class="rod-lane" aria-hidden="true">
-            <img class="scroll-end scroll-end-left" src="assets/scroll/end.webp" alt="" aria-hidden="true" />
-            <img class="hang-bottom" src="assets/scroll/hang-bottom.webp" alt="" aria-hidden="true" />
-          </div>
+      <div class="content gallery-wrap">
+        <section class="showcase" id="showcase" aria-label="相簿">
+          <ul class="album-ring" id="albumRing"></ul>
+        </section>
+        <div class="showcase-bar" id="showcaseBar" hidden>
+          <p class="showcase-hint" data-t="t9">點一本相簿，進去看照片</p>
+          <button type="button" class="ring-pause" id="ringPause" aria-pressed="false" data-t="t15">暫停轉動</button>
         </div>
-        <p class="scroll-hint" id="scrollHint" data-t="t9">畫卷從右往左看 · 往左捲動</p>
+        <div class="gallery-empty" id="galleryEmpty" data-no-t="放照片的位置：相簿有照片就不顯示，照片在素材後台的相簿加">
+          <div class="todo"><span class="todo-tag">待填</span>照片整理中：法會、道場的照片（一場活動一個資料夾，附上活動名稱和日期）。</div>
+        </div>
+        <noscript><p class="gallery-noscript" data-t="t16">相簿要開啟瀏覽器的 JavaScript 才看得到。</p></noscript>
+
+        <section class="album-view" id="albumView" hidden>
+          <a class="album-back" href="gallery.html" data-t="t17">← 回相簿</a>
+          <h2 id="albumTitle"></h2>
+          <p class="album-date" id="albumDate"></p>
+          <ul class="album-photos" id="albumPhotos"></ul>
+        </section>
 
         <dialog class="viewer" id="viewer" aria-label="看大圖">
           <figure>
@@ -63,9 +63,9 @@
             <figcaption id="viewerCap"></figcaption>
           </figure>
           <div class="viewer-bar">
-            <button type="button" id="viewerNext" data-t="t10">← 下一張</button>
+            <button type="button" id="viewerPrev" data-t="t12">← 上一張</button>
             <button type="button" id="viewerClose" data-t="t11">關閉</button>
-            <button type="button" id="viewerPrev" data-t="t12">上一張 →</button>
+            <button type="button" id="viewerNext" data-t="t10">下一張 →</button>
           </div>
         </dialog>
       </div>

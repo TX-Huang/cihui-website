@@ -60,7 +60,7 @@ test("G1. 每頁的 data-t 不重複；data-no-t 都寫了理由", () => {
     assert.equal(new Set(ids).size, ids.length, `${file} 有重複的 data-t`);
     for (const m of html.matchAll(/data-no-t="([^"]*)"/g)) assert.match(m[1], /[一-鿿]{4,}/, `${file} data-no-t 要寫理由`);
   }
-  assert.match(read("gallery.html"), /id="scrollEmpty"[^>]*data-no-t=|data-no-t="[^"]*"[^>]*id="scrollEmpty"/, "相簿的空白提示是放照片的位置");
+  assert.match(read("gallery.html"), /id="galleryEmpty"[^>]*data-no-t=|data-no-t="[^"]*"[^>]*id="galleryEmpty"/, "相簿的空白提示是放照片的位置");
 });
 
 test("G4. data-t 那一段裡面只有字和換行；待填框裡只有「待填」小標和字", () => {
