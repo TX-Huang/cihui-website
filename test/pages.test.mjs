@@ -72,7 +72,8 @@ test("anything the temple has not given yet sits in a clearly marked 待填 box"
   for (const file of Object.keys(PAGES)) {
     const html = read(file);
     const boxes = html.match(/<div class="(?:[^"]* )?todo\b[^"]*"[^>]*>[\s\S]*?<\/div>/g) || [];
-    if (file !== "about.html") assert.ok(boxes.length >= 1, `${file}: has 待填 boxes`); // about.html 2026-12-06 照官網填好了
+    // about.html 2026-12-06 照官網填好了；gallery.html 2026-12-07 改成空白卡片圓環（docs/spec-gallery-showcase.md S13）
+    if (!["about.html", "gallery.html"].includes(file)) assert.ok(boxes.length >= 1, `${file}: has 待填 boxes`);
     for (const b of boxes) assert.match(b, /待填/, `${file}: every box says 待填`);
   }
   const css = read("pages.css");

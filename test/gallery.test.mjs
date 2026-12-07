@@ -106,11 +106,46 @@ test("the scroll (畫卷) is gone from the gallery", () => {
   assert.ok(!existsSync(new URL("../js/scroll.js", import.meta.url)), "js/scroll.js removed");
 });
 
-test("S5/S8/S11/S13. page structure: a list of links, a pause button, a 待填 note, a viewer, noscript note", () => {
+test("S13. no photos yet: an empty ring of blank cards, no text", () => {
+  const h = html();
+  assert.doesNotMatch(h, /待填|galleryEmpty/, "no 待填 note");
+  const v = view();
+  assert.match(v, /function blankCard\(/);
+  assert.match(v, /blankCard\(\)[\s\S]{0,80}|map\(\(\) => blankCard\(\)\)/, "blank cards fill the ring");
+  assert.match(v, /hint\.hidden = !albums\.length/, "the 點一本相簿 hint only when there are albums");
+  // 2026-12-07 使用者：白色空卡片「光害有點嚴重」；只留金線框又「根本看不到」→ 實心但用比底色深一點的米色，陰影很淡
+  const c = css();
+  const blank = c.match(/\.album-card\.is-blank\s*\{([^}]*)\}/);
+  assert.ok(blank, "blank card rule");
+  assert.match(blank[1], /background:\s*var\(--cream-deep/, "a toned fill, darker than the page, not white");
+  assert.doesNotMatch(blank[1], /opacity:/, "solid enough to see");
+  const shadow = blank[1].match(/box-shadow:[^;]*rgba\([^)]*,\s*([\d.]+)\)/);
+  assert.ok(shadow && Number(shadow[1]) <= 0.08, "only a whisper of shadow");
+  const inner = c.match(/\.album-card\.is-blank::before\s*\{([^}]*)\}/);
+  assert.ok(inner && !/var\(--paper\)|#fff|white/.test(inner[1]), "the photo spot is not white either");
+});
+
+// S15. 2026-12-07 使用者：背後的白底刺眼 → 圓環底用暖沙色（B）；切成夜晚時底變深、卡片像星空
+test("S15. the ring sits on warm sand by day; at night a dark stage and starry cards", () => {
+  const c = css();
+  const day = c.match(/\.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)\s*\{([^}]*)\}/);
+  assert.ok(day, "the stage colour only while the ring is showing (not in an album)");
+  assert.match(day[1], /background:[^;]*#e6d8bf/, "warm sand, not white");
+  assert.match(day[1], /--paper:\s*#e6d8bf/, "the mist fades into the sand");
+  const night = c.match(/html\[data-theme="night"\] \.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)\s*\{([^}]*)\}/);
+  assert.ok(night, "a night stage");
+  assert.doesNotMatch(night[1], /#e6d8bf/, "no bright sand at night");
+  const stars = c.match(/html\[data-theme="night"\] \.album-card\s*\{([^}]*)\}/);
+  assert.ok(stars, "night cards");
+  assert.ok((stars[1].match(/radial-gradient\(\s*[12](\.\d+)?px/g) || []).length >= 6, "a sprinkle of tiny stars (1–2.9 px)");
+  assert.doesNotMatch(stars[1], /animation/, "the stars stay still (優雅不躁動)");
+});
+
+test("S5/S8/S11. page structure: a list of links, a pause button, a viewer, noscript note", () => {
   const h = html();
   assert.match(h, /<ul[^>]*id="albumRing"/, "cards live in a real list");
   assert.match(h, /<button[^>]*id="ringPause"[^>]*aria-pressed="false"/, "pause button (WCAG 2.2.2)");
-  assert.match(h, /<div class="todo[^"]*"[^>]*>[\s\S]*?待填[\s\S]*?<\/div>/, "a 待填 note");
+  assert.match(h, /<p class="showcase-hint" id="showcaseHint"/);
   assert.match(h, /<dialog[^>]*class="viewer"/, "a photo viewer");
   assert.match(h, /<noscript>[\s\S]*?<\/noscript>/, "noscript note");
   assert.match(h, /<a[^>]*href="gallery\.html"[^>]*data-t="t\d+"[^>]*>[^<]*回相簿/, "back link in the album view");

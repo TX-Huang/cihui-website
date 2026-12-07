@@ -1,16 +1,25 @@
 // 相簿頁（gallery.html）：照片圓環慢轉，點一本相簿進去看照片。規格 docs/spec-gallery-showcase.md
 import { loadAlbums, albumHref, pickAlbum, stepIndex } from "./gallery.js";
-import { ringRadius, ringSlots, nextAngle, approach, frontAngle, mist, DEG_PER_SEC } from "./showcase.js";
+import { ringRadius, ringSlots, nextAngle, approach, frontAngle, mist, DEG_PER_SEC, MIN_CARDS } from "./showcase.js";
 
 const $ = (id) => document.getElementById(id);
 const showcase = $("showcase");
 const ring = $("albumRing");
 const bar = $("showcaseBar");
 const pauseBtn = $("ringPause");
-const empty = $("galleryEmpty");
+const hint = $("showcaseHint");
 const viewer = $("viewer");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-empty.hidden = true;
+const STILL_BLANKS = 4;
+
+function blankCard() {
+  const li = document.createElement("li");
+  li.setAttribute("aria-hidden", "true");
+  const div = document.createElement("div");
+  div.className = "album-card is-blank";
+  li.append(div);
+  return li;
+}
 
 const SPEED_TAU_MS = 900;
 const FOCUS_TAU_MS = 500;
@@ -84,12 +93,16 @@ function halt() {
 function buildRing() {
   halt();
   const albums = state.albums;
-  const ringOn = albums.length > 0 && !reducedMotion.matches;
-  const slots = ringOn ? ringSlots(albums.length) : albums.map((_, k) => ({ album: k, clone: false }));
-  state.cards = slots.map((s) => albumCard(albums[s.album], s.clone));
+  const ringOn = !reducedMotion.matches;
+  if (albums.length) {
+    const slots = ringOn ? ringSlots(albums.length) : albums.map((_, k) => ({ album: k, clone: false }));
+    state.cards = slots.map((s) => albumCard(albums[s.album], s.clone));
+  } else {
+    state.cards = Array.from({ length: ringOn ? MIN_CARDS : STILL_BLANKS }, () => blankCard());
+  }
   ring.replaceChildren(...state.cards);
   showcase.classList.toggle("is-ring", ringOn);
-  showcase.hidden = !albums.length;
+  hint.hidden = !albums.length;
   bar.hidden = !ringOn;
   if (!ringOn) return;
   try {
@@ -200,7 +213,6 @@ viewer.addEventListener("touchend", (e) => {
 
 function render(albums) {
   state.albums = albums;
-  empty.hidden = albums.length > 0;
   const album = pickAlbum(albums, location.search);
   if (album) showAlbum(album);
   else buildRing();

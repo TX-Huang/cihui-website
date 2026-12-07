@@ -932,9 +932,58 @@ p {
   background: var(--paper-light);
   color: var(--text);
 }
-.gallery-empty {
-  max-width: 480px;
-  margin: 24px auto;
+.album-card.is-blank {
+  aspect-ratio: 3 / 4.6;
+  background: var(--cream-deep, var(--paper-light));
+  border-color: var(--gold-hair, var(--line));
+  box-shadow: 0 6px 16px rgba(60, 50, 40, 0.06);
+}
+.album-card.is-blank::before {
+  content: "";
+  position: absolute;
+  inset: 8px 8px 30%;
+  border: 1px solid var(--gold-hair, var(--line));
+  border-radius: 3px;
+  background: var(--paper-beige, var(--paper-light));
+}
+/* 圓環的底：白天暖沙色（白底太刺眼），夜晚深色；進到一本相簿時不套（S15） */
+.gallery-wrap:has(.showcase:not([hidden])) {
+  --paper: #e6d8bf;
+  max-width: none;
+  background: radial-gradient(ellipse at 50% 45%, #efe5d3 0%, #e6d8bf 60%, #dccbae 100%);
+}
+.gallery-wrap:has(.showcase:not([hidden])) > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+html[data-theme="night"] .gallery-wrap:has(.showcase:not([hidden])) {
+  --paper: #161b27;
+  background: radial-gradient(ellipse at 50% 45%, #232a3c 0%, #1a2030 60%, #131722 100%);
+}
+/* 夜晚的卡片像一小片星空：幾顆不會動的小星星，各張卡片位置錯開 */
+html[data-theme="night"] .album-card {
+  border-color: rgba(230, 203, 156, 0.32);
+  background:
+    radial-gradient(1.8px 1.8px at 14% 18%, #fff4dc, transparent),
+    radial-gradient(1.4px 1.4px at 72% 12%, #f6e6c6, transparent),
+    radial-gradient(2.4px 2.4px at 38% 46%, #fff1d4, transparent),
+    radial-gradient(1.4px 1.4px at 84% 52%, #eadbbd, transparent),
+    radial-gradient(1.6px 1.6px at 22% 74%, #f6e6c6, transparent),
+    radial-gradient(2px 2px at 62% 86%, #fff1d4, transparent),
+    radial-gradient(1.2px 1.2px at 50% 28%, #e6d6b6, transparent),
+    radial-gradient(ellipse at 50% 30%, rgba(120, 140, 190, 0.22), transparent 70%),
+    linear-gradient(170deg, #1d2740 0%, #121828 100%);
+  box-shadow: 0 0 20px rgba(230, 203, 156, 0.08);
+}
+html[data-theme="night"] .album-ring > li:nth-child(2n) .album-card {
+  background-size: 130% 90%, 70% 120%, 120% 70%, 60% 100%, 140% 120%, 80% 80%, 110% 140%, auto, auto;
+}
+html[data-theme="night"] .album-ring > li:nth-child(3n) .album-card {
+  background-size: 80% 130%, 120% 80%, 70% 110%, 110% 60%, 90% 70%, 130% 100%, 60% 90%, auto, auto;
+}
+html[data-theme="night"] .album-card.is-blank::before {
+  background: none;
+  border-color: rgba(230, 203, 156, 0.2);
 }
 .gallery-noscript {
   text-align: center;
