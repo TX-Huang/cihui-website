@@ -106,7 +106,7 @@ test("important text is easy to read (contrast at least 4.5 against the paper)",
 });
 
 test("the page title is inside the main content (screen readers jumping to main still hear it)", () => {
-  for (const file of Object.keys(PAGES)) assert.match(read(file), /<main[\s>][\s\S]*<h1>[\s\S]*<\/main>/, file);
+  for (const file of Object.keys(PAGES)) assert.match(read(file), /<main[\s>][\s\S]*<h1[\s>][\s\S]*<\/main>/, file);
 });
 
 test("a typo in a festival date is caught instead of printing a wrong date", () => {

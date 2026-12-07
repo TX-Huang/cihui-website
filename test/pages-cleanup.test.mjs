@@ -23,7 +23,7 @@ test("15b. 服務頁就是故事版：services.html 載 story.css 和故事的�
 test("15c. 沒有任何頁面、程式、後台清單還連到刪掉的頁", () => {
   const files = [
     ...readdirSync(root).filter((f) => f.endsWith(".html")),
-    ...readdirSync(new URL("js/", root)).map((f) => `js/${f}`),
+    ...readdirSync(new URL("js/", root)).filter((f) => f.endsWith(".js")).map((f) => `js/${f}`),
     "tools/asset-sheet.gs"
   ];
   for (const f of files) {

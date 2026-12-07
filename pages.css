@@ -1984,3 +1984,25 @@ details.asset-group > summary {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* <title-write> 內頁大標題一筆一筆寫出來：docs/spec-title-write.md、js/title-write.js */
+/* 程式會跑的瀏覽器：換成楷書之前先藏著，不閃明體；程式沒跑起來，2.5 秒後照舊顯示（W6） */
+@media (scripting: enabled) {
+  h1[data-write]:not(.ready) {
+    visibility: hidden;
+    animation: title-safety 0s 2.5s forwards;
+  }
+}
+@keyframes title-safety {
+  to {
+    visibility: visible;
+  }
+}
+h1[data-write].written {
+  display: flex;
+}
+h1[data-write] .title-char {
+  display: inline-block;
+  line-height: 0;
+}
+/* </title-write> */

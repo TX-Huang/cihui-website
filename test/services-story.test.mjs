@@ -89,7 +89,7 @@ test("a new trial page with the same menu and footer; the old services page is l
 
 test("a title card first, then the eight scenes in the agreed order, every line word for word", () => {
   const card = html.match(/<header class="story-card"[\s\S]*?<\/header>/)?.[0] ?? "";
-  assert.match(card, /<h1>服務<\/h1>/);
+  assert.match(card, /<h1(?: data-write)?>服務<\/h1>/);
   assert.match(card, /從容修行的年度藍圖/);
   assert.match(card, /往下滑/);
   assert.ok(html.indexOf("story-card") < html.indexOf('class="scene"'), "title card comes first");
