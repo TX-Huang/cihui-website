@@ -84,10 +84,23 @@ a {
   background: var(--text);
 }
 .pill .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--serif);
   font-weight: 900;
   color: var(--gold-text);
   letter-spacing: 0.1em;
+}
+/* 跟首頁 home.css 同一套：小標誌，手機太窄放不下就藏起來 */
+.pill .brand img {
+  height: 26px;
+  width: auto;
+}
+@media (max-width: 560px) {
+  .pill .brand img {
+    display: none;
+  }
 }
 
 /* ── 頁首：矮一點，標題靠左、跟內文同一欄；瑤池畫面淡淡地當背景 ── */

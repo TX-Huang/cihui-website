@@ -21,7 +21,7 @@ test("every inner page has the same menu, and marks the page you are on", () => 
     assert.match(html, /<link rel="stylesheet" href="pages.css"/, `${file}: shared style`);
     assert.match(html, new RegExp(`<title>${label} — 慈惠道場</title>`), `${file}: title`);
     const nav = html.match(/<nav class="pill"[\s\S]*?<\/nav>/)?.[0] ?? "";
-    assert.match(nav, /<a class="brand" href="index.html">慈惠道場<\/a>/, `${file}: back to the home page`);
+    assert.match(nav, /<a class="brand" href="index.html"><img src="assets\/brand-logo.png" alt="" width="17" height="26" \/>慈惠道場<\/a>/, `${file}: back to the home page`);
     for (const [f, l] of Object.entries(PAGES)) {
       const current = f === file ? ' aria-current="page"' : "";
       assert.ok(nav.includes(`<a href="${f}"${current}>${l}</a>`), `${file}: link to ${l}${current ? " (marked current)" : ""}`);
