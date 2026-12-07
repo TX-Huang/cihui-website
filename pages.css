@@ -833,10 +833,11 @@ p {
   flex-direction: column;
   gap: 4px;
   padding: 8px 8px 12px;
-  border: 1px solid var(--gold-hair, var(--line));
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 6px;
-  background: var(--paper-light);
-  box-shadow: 0 10px 24px rgba(60, 50, 40, 0.16);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16));
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 30px rgba(40, 36, 30, 0.16);
   color: var(--text);
   text-align: center;
   text-decoration: none;
@@ -934,23 +935,50 @@ p {
 }
 .album-card.is-blank {
   aspect-ratio: 3 / 4.6;
-  background: var(--cream-deep, var(--paper-light));
-  border-color: var(--gold-hair, var(--line));
-  box-shadow: 0 6px 16px rgba(60, 50, 40, 0.06);
 }
 .album-card.is-blank::before {
   content: "";
   position: absolute;
   inset: 8px 8px 30%;
-  border: 1px solid var(--gold-hair, var(--line));
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 3px;
-  background: var(--paper-beige, var(--paper-light));
+  background: rgba(255, 255, 255, 0.18);
 }
-/* 圓環的底：白天暖沙色（白底太刺眼），夜晚深色；進到一本相簿時不套（S15） */
+/* 圓環的底：白天淡墨灰配毛玻璃卡片（白底太刺眼），夜晚深色；進到一本相簿時不套（S15） */
 .gallery-wrap:has(.showcase:not([hidden])) {
-  --paper: #e6d8bf;
+  --paper: #cfc9bf;
+  position: relative;
+  isolation: isolate;
   max-width: none;
-  background: radial-gradient(ellipse at 50% 45%, #efe5d3 0%, #e6d8bf 60%, #dccbae 100%);
+  padding-top: 48px;
+}
+.gallery-wrap:has(.showcase:not([hidden]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 50%, rgba(240, 236, 228, 0.7), transparent 70%),
+    linear-gradient(to bottom, #d8d2c8 0%, #cfc9bf 45%, #cbc4b8 100%);
+}
+.brand-page:has(.showcase:not([hidden])) .hero::after {
+  background:
+    radial-gradient(ellipse 60% 70% at 18% 22%, var(--glow), transparent 70%),
+    linear-gradient(to bottom, rgba(253, 248, 238, 0.72), rgba(253, 248, 238, 0.62) 40%, #d8d2c8 100%);
+}
+html[data-theme="night"] .brand-page:has(.showcase:not([hidden])) .hero::after {
+  background:
+    radial-gradient(ellipse 60% 70% at 18% 22%, var(--glow), transparent 70%),
+    linear-gradient(to bottom, rgba(14, 18, 25, 0.55), rgba(14, 18, 25, 0.5) 40%, #1a2030 100%);
+}
+.brand-page:has(.showcase:not([hidden])) footer {
+  background: #cbc4b8;
+  border-top-color: transparent;
+  color: var(--ink);
+}
+.brand-page:has(.showcase:not([hidden])) footer a {
+  color: var(--ink);
 }
 .gallery-wrap:has(.showcase:not([hidden])) > * {
   max-width: 1200px;
@@ -958,7 +986,14 @@ p {
 }
 html[data-theme="night"] .gallery-wrap:has(.showcase:not([hidden])) {
   --paper: #161b27;
-  background: radial-gradient(ellipse at 50% 45%, #232a3c 0%, #1a2030 60%, #131722 100%);
+}
+html[data-theme="night"] .gallery-wrap:has(.showcase:not([hidden]))::before {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 50%, rgba(46, 56, 80, 0.6), transparent 70%),
+    linear-gradient(to bottom, #1a2030 0%, #171c2a 45%, #131722 100%);
+}
+html[data-theme="night"] .brand-page:has(.showcase:not([hidden])) footer {
+  background: #131722;
 }
 /* 夜晚的卡片像一小片星空：幾顆不會動的小星星，各張卡片位置錯開 */
 html[data-theme="night"] .album-card {
@@ -973,6 +1008,7 @@ html[data-theme="night"] .album-card {
     radial-gradient(1.2px 1.2px at 50% 28%, #e6d6b6, transparent),
     radial-gradient(ellipse at 50% 30%, rgba(120, 140, 190, 0.22), transparent 70%),
     linear-gradient(170deg, #1d2740 0%, #121828 100%);
+  backdrop-filter: none;
   box-shadow: 0 0 20px rgba(230, 203, 156, 0.08);
 }
 html[data-theme="night"] .album-ring > li:nth-child(2n) .album-card {

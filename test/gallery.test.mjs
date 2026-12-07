@@ -113,28 +113,44 @@ test("S13. no photos yet: an empty ring of blank cards, no text", () => {
   assert.match(v, /function blankCard\(/);
   assert.match(v, /blankCard\(\)[\s\S]{0,80}|map\(\(\) => blankCard\(\)\)/, "blank cards fill the ring");
   assert.match(v, /hint\.hidden = !albums\.length/, "the 點一本相簿 hint only when there are albums");
-  // 2026-12-07 使用者：白色空卡片「光害有點嚴重」；只留金線框又「根本看不到」→ 實心但用比底色深一點的米色，陰影很淡
+  // 2026-12-07 使用者：白色空卡片「光害有點嚴重」、只留線框「根本看不到」→ 空白卡片跟有照片的卡片同一種毛玻璃
   const c = css();
   const blank = c.match(/\.album-card\.is-blank\s*\{([^}]*)\}/);
   assert.ok(blank, "blank card rule");
-  assert.match(blank[1], /background:\s*var\(--cream-deep/, "a toned fill, darker than the page, not white");
-  assert.doesNotMatch(blank[1], /opacity:/, "solid enough to see");
-  const shadow = blank[1].match(/box-shadow:[^;]*rgba\([^)]*,\s*([\d.]+)\)/);
-  assert.ok(shadow && Number(shadow[1]) <= 0.08, "only a whisper of shadow");
+  assert.doesNotMatch(blank[1], /background|opacity/, "same glass as the photo cards, fully visible");
   const inner = c.match(/\.album-card\.is-blank::before\s*\{([^}]*)\}/);
-  assert.ok(inner && !/var\(--paper\)|#fff|white/.test(inner[1]), "the photo spot is not white either");
+  assert.ok(inner && /rgba\(255,\s*255,\s*255,\s*0?\.\d+\)/.test(inner[1]) && !/#fff\b|white/.test(inner[1]), "the photo spot is a faint pane, not solid white");
 });
 
-// S15. 2026-12-07 使用者：背後的白底刺眼 → 圓環底用暖沙色（B）；切成夜晚時底變深、卡片像星空
-test("S15. the ring sits on warm sand by day; at night a dark stage and starry cards", () => {
+// S15. 2026-12-07 使用者：白底刺眼 → 選了「淡墨灰配毛玻璃」；切成夜晚時底變深、卡片像星空
+test("S15. by day the ring sits on light ink grey with frosted-glass cards; at night a dark stage and starry cards", () => {
   const c = css();
-  const day = c.match(/\.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)\s*\{([^}]*)\}/);
-  assert.ok(day, "the stage colour only while the ring is showing (not in an album)");
-  assert.match(day[1], /background:[^;]*#e6d8bf/, "warm sand, not white");
-  assert.match(day[1], /--paper:\s*#e6d8bf/, "the mist fades into the sand");
-  const night = c.match(/html\[data-theme="night"\] \.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)\s*\{([^}]*)\}/);
+  const wrap = c.match(/\.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)\s*\{([^}]*)\}/);
+  assert.ok(wrap, "the stage only while the ring is showing (not in an album)");
+  assert.match(wrap[1], /--paper:\s*#cfc9bf/, "the mist fades into the grey");
+  const day = c.match(/\n\.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)::before\s*\{([^}]*)\}/);
+  assert.ok(day, "the grey lives on a layer behind the ring");
+  assert.match(day[1], /background:[^;]*#cfc9bf/, "light ink grey, not white or sand");
+  // 2026-12-07 使用者：上下分層的顏色界線太明顯 → 上面：頁首的霧在下緣慢慢變成灰底的第一個顏色；
+  //   下面：頁尾跟灰底同一個顏色、拿掉分隔線，整段接成一片。日夜都一樣
+  const top = day[1].match(/linear-gradient\(to bottom, (#[0-9a-f]{6}) 0%/)[1];
+  const hero = c.match(/\n\.brand-page:has\(\.showcase:not\(\[hidden\]\)\) \.hero::after\s*\{([^}]*)\}/);
+  assert.ok(hero, "the gallery header blends into the stage");
+  assert.match(hero[1], new RegExp(`${top} 100%\\)`), "the header ends in the stage's first colour");
+  const nightHero = c.match(/html\[data-theme="night"\] \.brand-page:has\(\.showcase:not\(\[hidden\]\)\) \.hero::after\s*\{([^}]*)\}/);
+  assert.ok(nightHero, "at night too");
+  const bottom = day[1].match(/(#[0-9a-f]{6}) 100%\)/)[1];
+  const foot = c.match(/\n\.brand-page:has\(\.showcase:not\(\[hidden\]\)\) footer\s*\{([^}]*)\}/);
+  assert.ok(foot, "the gallery footer joins the stage");
+  assert.match(foot[1], new RegExp(`background:\\s*${bottom}`), "same colour as the bottom of the stage");
+  assert.match(foot[1], /border-top-color:\s*transparent/, "no dividing line");
+  assert.match(foot[1], /color:\s*var\(--ink\)/, "dark text stays readable on the grey");
+  const card = c.match(/\n\.album-card\s*\{([^}]*)\}/);
+  assert.match(card[1], /backdrop-filter:\s*blur\(\d+px\)/, "frosted glass");
+  assert.match(card[1], /background:[^;]*rgba\(255,\s*255,\s*255,\s*0?\.\d+\)/, "see-through white");
+  const night = c.match(/html\[data-theme="night"\] \.gallery-wrap:has\(\.showcase:not\(\[hidden\]\)\)::before\s*\{([^}]*)\}/);
   assert.ok(night, "a night stage");
-  assert.doesNotMatch(night[1], /#e6d8bf/, "no bright sand at night");
+  assert.doesNotMatch(night[1], /#cfc9bf/, "no light grey at night");
   const stars = c.match(/html\[data-theme="night"\] \.album-card\s*\{([^}]*)\}/);
   assert.ok(stars, "night cards");
   assert.ok((stars[1].match(/radial-gradient\(\s*[12](\.\d+)?px/g) || []).length >= 6, "a sprinkle of tiny stars (1–2.9 px)");
