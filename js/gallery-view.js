@@ -10,6 +10,7 @@ const paper = $("scrollPaper");
 const track = $("scrollTrack");
 const empty = $("scrollEmpty");
 const viewer = $("viewer");
+scroll.classList.add("waiting");
 let flat = []; // 所有照片排成一串（看大圖時用），跟畫卷上的照片同一份
 
 let mode = null;
@@ -144,7 +145,10 @@ viewer.addEventListener("touchend", (e) => {
 
 let currentAlbums = [];
 render(currentAlbums);
-loadAlbums().then((albums) => render((currentAlbums = albums)));
+// 照片清單到了、排好之後才展開：不然紙先用空的高度展開，清單一到下軸就跳一大段（test/gallery.test.mjs 9）
+loadAlbums()
+  .then((albums) => render((currentAlbums = albums)))
+  .finally(() => requestAnimationFrame(() => scroll.classList.remove("waiting")));
 // 紙的寬度跟上次排版時不一樣（轉手機方向、捲軸出現或消失、調整視窗）就重排：紙、軸、照片要用同一個寬度
 new ResizeObserver(() => {
   if (paper.offsetWidth !== laidOutWidth) render(currentAlbums);

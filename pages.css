@@ -895,6 +895,11 @@ p {
   right: calc(72px - var(--ph) * 0.125);
   transform: scaleX(-1);
 }
+/* 照片清單還沒到（js/gallery-view.js 掛 waiting）：展開停在第一格，排好了才開始，下軸才不會跳 */
+.scroll.waiting .scroll-paper,
+.scroll.waiting .rod-lane {
+  animation-play-state: paused;
+}
 /* 展開時從右邊滾到左邊的那捆捲軸 */
 .rod-lane {
   position: absolute;

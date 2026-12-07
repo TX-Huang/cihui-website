@@ -102,6 +102,16 @@ test("phones: the bottom roller rests at the bottom even without animation, and 
   assert.doesNotMatch(css, /overflow-clip-margin/, "no clip margin (it would make the page wider)");
 });
 
+// 9. 2026-12-06 手機相簿進場怪怪的：一打開就開始展開，照片清單還沒到、紙只有 48px 高；清單到了紙突然變 720px，
+//    下軸一格跳 124px（網路慢的手機上，下軸先卡在上面再跳）。照片排好之前，展開停在第一格；排好了才開始
+test("the scroll waits for the photo list before it unrolls (no jump of the bottom roller)", () => {
+  const view = read("js/gallery-view.js");
+  assert.match(view, /^scroll\.classList\.add\("waiting"\);/m, "一載入就先停住（程式沒跑就不停，照舊展開）");
+  assert.match(view, /loadAlbums\(\)[\s\S]*?\.finally\(\(\) => requestAnimationFrame\(\(\) => scroll\.classList\.remove\("waiting"\)\)\)/, "清單到了（或讀不到）、排好之後的下一格才開始");
+  const css = read("pages.css");
+  assert.match(css, /\.scroll\.waiting \.scroll-paper,\s*\.scroll\.waiting \.rod-lane\s*\{[^}]*animation-play-state:\s*paused/);
+});
+
 // 8. 畫卷用 AI 生成的圖（紙和裱綾、捲起來的軸、掛軸上下端），不再用程式畫的漸層（太平、太假）
 test("the scroll is built from the generated pictures, not CSS-drawn gradients", async () => {
   const { existsSync } = await import("node:fs");
