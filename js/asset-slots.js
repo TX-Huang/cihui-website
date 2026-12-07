@@ -28,6 +28,6 @@ export const NOT_REPLACEABLE = [
   { match: /^assets\/koi\//, why: ATLAS },
   { match: /^assets\/phoenix2\/fly\.webp$/, why: ATLAS },
   { match: /^assets\/elements\/fenghuolun\.webp$/, why: ATLAS },
-  { match: /^assets\/ink-mask\.png$/, why: "日／夜切換時墨水暈開的形狀（遮罩），不是給人看的圖；由 tools/make_ink_mask.py 產生" },
+  { match: /^assets\/ink-bleed\.webp$/, why: "日／夜切換時墨水暈開的動畫格子（遮罩），不是給人看的圖；由 tools/make_ink_bleed.py 產生" },
   { match: /\.mp4$/, why: "影片：檔案太大（幾十 MB），後台一次送不了；要換請找開發的人" }
 ];

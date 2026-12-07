@@ -94,8 +94,8 @@ html.ink-switching::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 html.ink-switching::view-transition-new(root) {
-  -webkit-mask: url("assets/ink-mask.png") no-repeat;
-  mask: url("assets/ink-mask.png") no-repeat;
+  -webkit-mask: url("assets/ink-bleed.webp") no-repeat;
+  mask: url("assets/ink-bleed.webp") no-repeat;
   -webkit-mask-size: 0 0;
   mask-size: 0 0;
 }

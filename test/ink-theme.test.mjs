@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import vm from "node:vm";
-import { inkSize, INK_CORE } from "../js/theme-switch.js";
+import { inkSquare, inkKeyframes, INK_FRAMES, INK_MS, INK_EASING } from "../js/theme-switch.js";
 import { NOT_REPLACEABLE } from "../js/asset-slots.js";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -28,13 +28,36 @@ test("N2: a 44 px round button that says what it will do and whether night is on
   assert.match(rule, /height:\s*44px/);
 });
 
-test("N3: the ink always reaches the farthest corner of the screen", () => {
-  for (const [x, y, w, h] of [[370, 820, 390, 844], [1250, 780, 1280, 800], [10, 10, 1280, 800], [195, 422, 390, 844]]) {
-    const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([cx, cy]) => Math.hypot(cx - x, cy - y)));
-    assert.ok(inkSize(x, y, w, h) * INK_CORE >= far - 1e-9, `(${x},${y}) in ${w}×${h}`);
+const SCREENS = [[370, 820, 390, 844], [1250, 780, 1280, 800], [10, 10, 1280, 800], [195, 422, 390, 844]];
+
+test("N3: one ink frame, centred on the button, always covers the whole screen", () => {
+  for (const [x, y, w, h] of SCREENS) {
+    const half = inkSquare(x, y, w, h) / 2;
+    const where = `(${x},${y}) in ${w}×${h}`;
+    assert.ok(x - half <= 0 && x + half >= w, `${where}: left and right edges`);
+    assert.ok(y - half <= 0 && y + half >= h, `${where}: top and bottom edges`);
   }
-  assert.match(read("tools/make_ink_mask.py"), /core = np\.clip\(\(0\.80 - edge\)/, "the mask's solid ink reaches 0.80 of the half width");
-  assert.equal(INK_CORE, 0.4, "0.80 × half the image = 0.4 of its size");
+});
+
+test("N3: the ink plays every frame of the sheet, evenly, from the button", () => {
+  const [x, y, w, h] = SCREENS[0];
+  const s = inkSquare(x, y, w, h);
+  const { maskSize, maskPosition } = inkKeyframes(x, y, w, h);
+  assert.deepEqual(maskSize, [`${s * INK_FRAMES}px ${s}px`, `${s * INK_FRAMES}px ${s}px`]);
+  assert.deepEqual(maskPosition, [`${x - s / 2}px ${y - s / 2}px`, `${x - s / 2 - (INK_FRAMES - 1) * s}px ${y - s / 2}px`]);
+  const code = read("js/theme-switch.js");
+  // steps(n, jump-none) stops at n positions 0, 1/(n-1), …, 1 (https://drafts.csswg.org/css-easing/#step-easing-functions)
+  const n = Number(INK_EASING.match(/^steps\((\d+), jump-none\)$/)[1]);
+  const shift = (INK_FRAMES - 1) * s;
+  for (let k = 0; k < n; k++) {
+    const cells = ((k / (n - 1)) * shift) / s;
+    assert.ok(Math.abs(cells - Math.round(cells)) < 1e-9, `stop ${k} lands ${cells.toFixed(3)} cells in: between two frames`);
+  }
+  assert.equal(n, INK_FRAMES, "every frame gets shown");
+  assert.match(code, /easing: INK_EASING/);
+  assert.doesNotMatch(code, /cubic-bezier/, "no easing that covers the screen in the first third");
+  assert.ok(INK_MS >= 1600 && INK_MS <= 2200, `about 1.8 s, got ${INK_MS}`);
+  assert.equal(Number(read("tools/make_ink_bleed.py").match(/^FRAMES = (\d+)/m)[1]), INK_FRAMES, "sheet and code agree on the frame count");
 });
 
 function earlyTheme(saved, systemDark) {
@@ -106,7 +129,12 @@ test("N9: the 楷書 title strokes follow the text colour", () => {
   assert.match(read("pages.css"), /h1\[data-write\] \.title-char path\[clip-path\]\s*\{\s*stroke:\s*currentColor/);
 });
 
-test("N10: the ink mask is made by a script and is listed as not replaceable", () => {
-  assert.ok(existsSync(new URL("../tools/make_ink_mask.py", import.meta.url)));
-  assert.ok(NOT_REPLACEABLE.some((r) => r.match.test("assets/ink-mask.png") && r.why.length > 10));
+test("N10: the ink frame sheet is made by a script that checks itself, and is listed as not replaceable", () => {
+  const script = read("tools/make_ink_bleed.py");
+  assert.match(script, /raise SystemExit\(f?"ink shrinks/, "checks the ink never shrinks from one frame to the next");
+  assert.match(script, /raise SystemExit\("last frame/, "checks the last frame is completely covered");
+  assert.ok(existsSync(new URL("../assets/ink-bleed.webp", import.meta.url)));
+  assert.match(read("theme.css"), /url\("assets\/ink-bleed\.webp"\)/);
+  assert.doesNotMatch(read("theme.css"), /ink-mask/, "the old single blot is gone");
+  assert.ok(NOT_REPLACEABLE.some((r) => r.match.test("assets/ink-bleed.webp") && r.why.length > 10));
 });
