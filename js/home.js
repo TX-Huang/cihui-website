@@ -17,14 +17,22 @@
   const opening = gsap.timeline({ defaults: { ease: "power2.out" } });
   opening
     .fromTo("#heroBg", { scale: 1.08 }, { scale: 1, duration: 6, ease: "power1.out" }, 0)
-    .fromTo(".hero-logo", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 1.4 }, 0.3)
-    .fromTo(".hero h1 .ch", { opacity: 0, y: 14, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.6, stagger: 0.28 }, 0.8)
-    .fromTo(".verse", { opacity: 0 }, { opacity: 1, duration: 1.4 }, 2.2)
-    .fromTo(".gold-rule", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 1.4, ease: "power3.inOut" }, 2.6)
-    .fromTo(".sub, .hero .actions", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.3 }, 3.0)
-    .fromTo(".scroll-hint", { opacity: 0 }, { opacity: 0.7, duration: 1.2 }, 3.8);
-  // 背景分頁、很慢的手機：requestAnimationFrame 會被放慢，字可能一直出不來
-  setTimeout(() => { if (opening.progress() < 1) opening.progress(1); }, 6000);
+    .fromTo(".hero-logo", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 1.4 }, 0.3);
+  // 大標題（js/home-title.js）寫完，下面的字才出來（docs/spec-home-title-write.md H8）
+  const afterTitle = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+  afterTitle
+    .fromTo(".verse", { opacity: 0 }, { opacity: 1, duration: 1.4 }, 0)
+    .fromTo(".gold-rule", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 1.4, ease: "power3.inOut" }, 0.4)
+    .fromTo(".sub, .hero .actions", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.3 }, 0.8)
+    .fromTo(".scroll-hint", { opacity: 0 }, { opacity: 0.7, duration: 1.2 }, 1.6);
+  const title = document.querySelector(".hero h1");
+  if (!title || title.classList.contains("done")) afterTitle.play();
+  else title.addEventListener("title-done", () => afterTitle.play(), { once: true });
+  // 背景分頁、很慢的手機：requestAnimationFrame 會被放慢，字可能一直出不來（H9）
+  setTimeout(() => {
+    opening.progress(1);
+    afterTitle.progress(1);
+  }, 10000);
 
   const heroBg = document.getElementById("heroBg");
   addEventListener("scroll", () => {

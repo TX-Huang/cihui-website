@@ -13,12 +13,12 @@ export const medianLength = (points) => points.slice(1).reduce((t, [x, y], i) =>
 
 // 每個字的筆畫長度 → 寫多快、筆跟筆停多久（W2）。Hanzi Writer 一筆的時間是 (長度 + 600) / (3 × speed) 毫秒，
 // 原始碼 js/vendor/hanzi-writer.esm.js 的 animateStroke。整句算成每個字 MS_PER_CHAR，但不比自然速度（speed 1）慢
-export function writingPlan(charStrokeLengths) {
+export function writingPlan(charStrokeLengths, msPerChar = MS_PER_CHAR) {
   const lengths = charStrokeLengths.flat();
   const chars = charStrokeLengths.length;
   const work = lengths.reduce((t, len) => t + (len + 600) / 3, 0);
   const gapsShare = 1 + (STROKE_GAP_RATIO * (lengths.length - chars)) / lengths.length;
-  const speed = Math.max(1, (work * gapsShare) / (MS_PER_CHAR * chars - CHAR_GAP_MS * (chars - 1)));
+  const speed = Math.max(1, (work * gapsShare) / (msPerChar * chars - CHAR_GAP_MS * (chars - 1)));
   return { speed, strokeGap: (STROKE_GAP_RATIO * work) / (lengths.length * speed), charGap: CHAR_GAP_MS };
 }
 
@@ -29,7 +29,7 @@ export function planTitle({ text, has, elapsed, reducedMotion }) {
   return reducedMotion ? "draw" : "write";
 }
 
-async function loadStrokes(win, chars) {
+export async function loadStrokes(win, chars) {
   const found = new Map();
   await Promise.all(
     [...new Set(chars)].map(async (ch) => {
@@ -50,7 +50,7 @@ function boxSize(h1, win) {
   return { size, gap: parseFloat(style.letterSpacing) || 0, color: style.color };
 }
 
-async function writeOneByOne(win, writers, charGap) {
+export async function writeOneByOne(win, writers, charGap) {
   for (const writer of writers) {
     await writer.animateCharacter();
     await new Promise((done) => win.setTimeout(done, charGap));

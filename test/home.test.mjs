@@ -41,7 +41,7 @@ test("H2. 首屏：照片、LOGO、一字一字的大標題、聖號、兩顆按
   assert.match(hero, /class="hero-bg"/);
   assert.match(css(), /\.hero-bg\s*\{[^}]*url\("assets\/brand-temple\.jpg"\)/, "道場照片墊底");
   assert.match(hero, /<img class="hero-logo"[^>]*src="assets\/brand-logo\.png"[^>]*alt="慈惠道場標誌"/);
-  assert.match(hero, /<h1 aria-label="慈惠道場">(?:<span class="ch" aria-hidden="true">.<\/span>){4}<\/h1>/, "一字一個 span，報讀軟體念 aria-label");
+  assert.match(hero, /<h1 aria-label="慈惠道場" data-brush>(?:<span class="ch" aria-hidden="true">.<\/span>){4}<\/h1>/, "一字一個 span，報讀軟體念 aria-label");
   assert.match(hero, /瑤池金闕存道氣/);
   assert.match(hero, /金母懿德憫群生/);
   assert.match(hero, /<a class="btn btn-glass glass" href="#root">/);
@@ -95,8 +95,9 @@ test("H5. 沒有 JS 或減少動態：內容全部直接看得到", () => {
   assert.match(js(), /prefers-reduced-motion: reduce/, "JS 也看減少動態");
 });
 
-test("H6. 開場 6 秒內一定全部秀出來", () => {
-  assert.match(js(), /setTimeout\(\(\) => \{ if \(opening\.progress\(\) < 1\) opening\.progress\(1\); \}, 6000\)/);
+// 2026-12-07 改 10 秒：標題要寫完（6.4 秒）下面的字才出來，見 docs/spec-home-title-write.md H9
+test("H6. 開場 10 秒內一定全部秀出來", () => {
+  assert.match(js(), /setTimeout\(\(\) => \{\s*opening\.progress\(1\);\s*afterTitle\.progress\(1\);\s*\}, 10000\)/);
 });
 
 test("H7. 毛玻璃：只在選單和主按鈕、有前綴、有備案、模糊 ≤ 12px、減少透明改實心", () => {
