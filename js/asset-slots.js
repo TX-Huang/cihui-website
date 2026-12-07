@@ -9,12 +9,6 @@ export const SLOTS = [
   slot("全站共用", "LINE 分享時的預覽圖", "assets/og-muniang.jpg", 1200, 630, false, "LINE 會記住舊的預覽圖好幾天"),
   slot("全站共用", "瑤池背景", "assets/bg-yaochi.webp", 1536, 1024, false),
 
-  slot("服務", "雲絲", "assets/elements/cloud-wisp.webp", 700, 204, true),
-
-  slot("服務", "蟠桃樹", "assets/elements/peach-tree.webp", 694, 1000, true),
-  slot("服務", "蓮花（花苞）", "assets/elements/lotus-bud.webp", 153, 300, true),
-  slot("服務", "蓮花（開花）", "assets/elements/lotus-open.webp", 331, 300, true),
-
   slot("相簿", "畫卷的軸頭", "assets/scroll/end.webp", 180, 900, true),
   slot("相簿", "掛軸上端", "assets/scroll/hang-top.webp", 1100, 363, true),
   slot("相簿", "掛軸下端", "assets/scroll/hang-bottom.webp", 1100, 163, true),
@@ -29,5 +23,6 @@ export const NOT_REPLACEABLE = [
   { match: /^assets\/phoenix2\/fly\.webp$/, why: ATLAS },
   { match: /^assets\/elements\/fenghuolun\.webp$/, why: ATLAS },
   { match: /^assets\/ink-bleed\.webp$/, why: "日／夜切換時墨水暈開的動畫格子（遮罩），不是給人看的圖；由 tools/make_ink_bleed.py 產生" },
+  { match: /^assets\/story\/scene-[a-z]+-(line|color)\.webp$/, why: "服務頁插畫：線稿是從彩色那張轉出來的，只換一張會對不起來；要換請把新的彩色原圖用 tools/make_story_layers.py 重做兩層" },
   { match: /\.mp4$/, why: "影片：檔案太大（幾十 MB），後台一次送不了；要換請找開發的人" }
 ];

@@ -136,8 +136,8 @@ html.story-snap {
 }
 .story .price-list li {
   color: var(--ink, var(--text));
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(59, 48, 32, 0.16);
 }
 .story .price {
   color: var(--hook, var(--gold-text));
@@ -147,55 +147,21 @@ html.story-snap {
   opacity: 0.8;
 }
 
-/* ── 每一幕的畫面（沒有 JavaScript 時都是最後的樣子；動起來的規則在下面 is-live 那段） ── */
-/* 燈：第一幕是還沒點的燈（只有一點微光）；第三幕在兩條運勢線交會的地方亮起來 */
-.lamp-light {
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 240, 200, 0.95) 0 10%, rgba(240, 200, 120, 0.55) 32%, rgba(240, 200, 120, 0) 70%);
+/* ── 每一幕的插畫：下面線稿、上面彩色（docs/spec-services-sketch.md）。沒有 JavaScript 時直接看到彩色那張 ── */
+.art {
+  flex-direction: column;
+  gap: 16px;
 }
-.lamp-light.is-dim {
-  background: radial-gradient(circle, rgba(220, 190, 150, 0.45) 0 6%, rgba(220, 190, 150, 0.12) 24%, rgba(220, 190, 150, 0) 50%);
+.sketch {
+  position: relative;
+  width: min(360px, 80vw);
+  aspect-ratio: 3 / 4;
 }
-.art-cloud {
+.sketch img {
   position: absolute;
-  width: 80%;
-  bottom: -10%;
-  opacity: 0.3;
-}
-/* 第二幕：「兩件事」，兩團柔光 */
-.orb {
-  width: 96px;
-  height: 96px;
-  margin: 0 20px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--serif);
-  font-size: 22px;
-  color: #3b2e20;
-  background: radial-gradient(circle, rgba(240, 210, 150, 0.9), rgba(240, 210, 150, 0.15) 66%, rgba(240, 210, 150, 0) 72%);
-}
-/* 第三幕：運勢線、燈在交會的地方 */
-.story .handover path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.story .curve-old {
-  stroke: var(--ink, #8b8178);
-  opacity: 0.45;
-}
-.story .handover text {
-  fill: var(--ink, var(--text-soft));
-  opacity: 0.75;
-}
-.scene[data-scene="yuandan"] .lamp-light {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  translate: -50% -50%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 /* 第四幕：祭改小問答要整個放得進一個畫面（寬的畫面排兩欄） */
 .scene[data-scene="xinchun"] .words {
@@ -222,21 +188,6 @@ html.story-snap {
     grid-column: 1 / -1;
   }
 }
-/* 第五幕：兩道光合起來（--apart、--label、--word 跟舊頁一樣；沒有 JavaScript 就是合起來的樣子） */
-.scene[data-scene="merge"] {
-  --apart: 0;
-  --label: 0;
-  --word: 1;
-}
-.scene[data-scene="merge"] .merge-stage {
-  width: 100%;
-  margin: 0;
-}
-/* 第六幕：桃樹 */
-.art-peach {
-  width: auto;
-  height: 260px;
-}
 /* 第八幕：一年的線 */
 .scene[data-scene="yearend"] .plan-line {
   width: 100%;
@@ -262,20 +213,47 @@ html.story-snap {
   padding: 80px 20px 32px;
 }
 .story.is-live .art {
-  height: clamp(150px, 30vh, 300px);
-  transition: opacity 1.2s var(--ease);
-}
-.story.is-live .art > svg,
-.story.is-live .art-peach {
-  height: 100%;
   width: auto;
   max-width: 100%;
+  transition: opacity 1.2s var(--ease);
 }
-.story.is-live .art .lotus {
-  height: 100%;
+.story.is-live .sketch {
   width: auto;
-  aspect-ratio: 5 / 4;
-  margin: 0;
+  height: clamp(200px, 40vh, 440px);
+}
+/* 插畫自己畫出來（js/story-view.js 設 --line、--color，照時間 0→1）：
+   線稿像毛筆由上往下刷過；顏色從這一幕有光的地方（--lx、--ly）暈開 */
+.story.is-live .sketch-line {
+  -webkit-mask-image: linear-gradient(170deg, #000 calc(var(--line, 1) * 125% - 15%), transparent calc(var(--line, 1) * 125%));
+  mask-image: linear-gradient(170deg, #000 calc(var(--line, 1) * 125% - 15%), transparent calc(var(--line, 1) * 125%));
+}
+.story.is-live .sketch-color {
+  -webkit-mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 calc(var(--color, 1) * 150% - 25%), transparent calc(var(--color, 1) * 150%));
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 calc(var(--color, 1) * 150% - 25%), transparent calc(var(--color, 1) * 150%));
+}
+/* 第八幕下面還有一年的線：畫小一點 */
+.story.is-live .scene[data-scene="yearend"] .sketch {
+  height: clamp(160px, 28vh, 300px);
+}
+/* 寬的畫面：畫和字並排，每一幕左右交換 */
+@media (min-width: 900px) {
+  .story.is-live .stage {
+    flex-direction: row;
+    gap: 56px;
+    padding: 80px 48px 32px;
+  }
+  .story.is-live .scene:nth-of-type(even) .stage {
+    flex-direction: row-reverse;
+  }
+  .story.is-live .sketch {
+    height: min(72vh, 640px);
+  }
+  .story.is-live .scene[data-scene="yearend"] .sketch {
+    height: min(50vh, 440px);
+  }
+  .story.is-live .stage > .words {
+    text-align: left;
+  }
 }
 .story.is-live .line {
   font-size: clamp(18px, min(2.4vw, 3.4vh), 26px);
@@ -329,74 +307,17 @@ html.story-snap {
   opacity: 0.9;
 }
 
-/* 每一幕的畫面跟著播到第幾句動（at-N = 已經出來 N 句） */
-/* 第一幕：雲很慢地飄 */
-.story.is-live .art-cloud {
-  animation: story-drift 24s ease-in-out infinite alternate;
-}
-@keyframes story-drift {
-  to {
-    transform: translateX(-48px);
-  }
-}
-/* 第二幕：說到「兩件事」時，兩團光一個一個出來 */
-.story.is-live .orb {
-  opacity: 0;
-  transform: scale(0.85);
-  transition:
-    opacity 1.8s var(--ease),
-    transform 1.8s var(--ease);
-}
-.story.is-live .orb-two {
-  transition-delay: 0.9s;
-}
-.story.is-live .scene[data-scene="promise"].at-2 .orb {
-  opacity: 1;
-  transform: none;
-}
-/* 第三幕：說到運勢往下往上時，兩條線慢慢畫出來；說到「點燈」時燈亮 */
-.story.is-live .scene[data-scene="yuandan"] .handover path {
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 3s var(--ease);
-}
-.story.is-live .scene[data-scene="yuandan"].at-2 .handover path {
-  stroke-dashoffset: 0;
-}
-.story.is-live .scene[data-scene="yuandan"] .lamp-light {
-  opacity: 0;
-  transform: scale(0.6);
-  transition:
-    opacity 2.4s var(--ease),
-    transform 2.4s var(--ease);
-}
-.story.is-live .scene[data-scene="yuandan"].at-3 .lamp-light {
-  opacity: 1;
-  transform: none;
-}
-/* 第六幕：桃樹慢慢浮出來 */
-.story.is-live .art-peach {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 2.4s var(--ease),
-    transform 2.4s var(--ease);
-}
-.story.is-live .scene[data-scene="bayue"].at-1 .art-peach {
-  opacity: 1;
-  transform: none;
-}
-
 /* 手機：畫面矮，圖小一點、字小一點 */
 @media (max-width: 600px) {
-  .story.is-live .art {
-    height: clamp(120px, 24vh, 220px);
+  .story.is-live .sketch {
+    height: clamp(180px, 36vh, 340px);
+  }
+  /* 祭改小問答要盡量放得進一個畫面：這一幕的畫小一點 */
+  .story.is-live .scene[data-scene="xinchun"] .sketch {
+    height: clamp(120px, 18vh, 160px);
   }
   .line {
     font-size: 19px;
-  }
-  .orb {
-    width: 72px;
-    height: 72px;
   }
   /* 祭改小問答在手機上要整個放得進一個畫面：每一行「勾選｜項目名稱｜價錢」，情況寫在名稱下面一行小字 */
   .story .quiz label {
@@ -433,8 +354,7 @@ html.story-snap {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-cue,
-  .story.is-live .art-cloud {
+  .scroll-cue {
     animation: none;
   }
 }
@@ -443,18 +363,17 @@ html.story-snap {
   .story.is-live .scene {
     min-height: 0;
   }
-  /* 列印：整篇都印出來（蓋過「不是現在這一幕就淡掉」） */
+  /* 列印：整篇都印出來（蓋過「不是現在這一幕就淡掉」），插畫印畫完的彩色 */
   .story.is-live .beat,
   .story.is-live .words,
-  .story.is-live .art,
-  .story.is-live .orb,
-  .story.is-live .lamp-light,
-  .story.is-live .art-peach {
+  .story.is-live .art {
     opacity: 1 !important;
     transform: none !important;
   }
-  .story.is-live .handover path {
-    stroke-dashoffset: 0 !important;
+  .sketch-line,
+  .story.is-live .sketch-color {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 }
 

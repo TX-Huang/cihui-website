@@ -13,9 +13,9 @@
 //    （一句至少 1.5 秒、最多 3.5 秒，字多的久一點），不用一直捲。播過的幕捲回來就是播完的樣子。浮出來很慢很柔（至少 1 秒）。
 // 5. 每一幕有自己的顏色（前三幕黃昏到半夜的深色，第四幕起天亮的淺色）。背景＝現在這一幕的顏色，換幕時自己慢慢轉過去（至少 1 秒），
 //    不會停在半深半淺。不是現在這一幕的字淡掉（換幕時舊的淡出、新的淡入），所以字不會在不對的背景上。每一幕字和背景的對比至少 4.5。
-// 6. 每一幕的畫面跟著播到第幾句自己動完（不跟捲軸）：第二幕說到「兩件事」時兩團光出來；第三幕說到運勢往下往上時運勢線畫出來、
-//    說到「點燈」時燈亮；第五幕兩道光合起來（名字先淡掉、合起來才出現「完整的能量防護」）；第六幕桃樹浮出來；第七幕蓮花開；
-//    第八幕一年的線從元旦亮到歲末。
+// 6. 每一幕的畫面自己動完（不跟捲軸）。2026-12-07 起每一幕是一張淡彩水墨插畫，自己先畫線稿再上色
+//    （docs/spec-services-sketch.md，test/services-sketch.test.mjs）；第八幕一年的線從元旦亮到歲末照舊。
+//    第 5 條的深淺背景也改成整頁宣紙色。
 // 7. 沒有 JavaScript、或要求減少動畫：不藏字，整篇照順序直接看得到（像一般文章）。看網頁中途才打開「減少動畫」：也變回一般文章。
 // 8. 2026-11-19 Codex 審查（照新的做法保留下來的）：
 //    a. 還沒出來的字只是透明，讀螢幕軟體還是唸得到（不用 visibility: hidden 藏）；用鍵盤移到還沒出來的東西（例如祭改的勾選）時，
@@ -41,7 +41,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { untag } from "./untag.mjs";
-import { LAMPS, JIEGAI_BASE, JIEGAI_ADDONS, money, coreFrom, handoverPaths } from "../js/blueprint.js";
+import { LAMPS, JIEGAI_BASE, JIEGAI_ADDONS, money, coreFrom } from "../js/blueprint.js";
 import { SCENES, activeScene, readMs, beatTimes, stepAt } from "../js/story.js";
 
 const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
@@ -118,8 +118,6 @@ test("a title card first, then the eight scenes in the agreed order, every line 
 test("facts and prices come from js/blueprint.js; what the temple has not given yet is in 待填 boxes", () => {
   const yuandan = sceneOf("yuandan");
   for (const l of LAMPS) assert.match(strip(yuandan), new RegExp(`${l.name}\\s*\\${money(l.price)}`), `lamp ${l.name}`);
-  const { old, fresh, dotY } = handoverPaths();
-  assert.ok(yuandan.includes(`d="${old}"`) && yuandan.includes(`d="${fresh}"`) && yuandan.includes(`cy="${dotY}"`), "the fortune curve is the real one");
 
   const quiz = sceneOf("xinchun");
   assert.match(quiz, /<form class="[^"]*\bquiz\b[^"]*" id="quiz">/);
@@ -140,7 +138,7 @@ test("facts and prices come from js/blueprint.js; what the temple has not given 
     assert.match(sceneOf(id), new RegExp(`<div class="beat panel todo"><span class="todo-tag">待填</span>[^<]*${what}`), `${id}: 待填 ${what}`);
 });
 
-test("every scene has its own colours, dark from dusk to midnight then light from new year; text always readable", () => {
+test("every scene has its own text colours on the paper; text always readable", () => {
   assert.deepEqual(
     SCENES.map((s) => s.id),
     SCRIPT.map((s) => s.id)
@@ -153,11 +151,10 @@ test("every scene has its own colours, dark from dusk to midnight then light fro
     const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
     return (x + 0.05) / (y + 0.05);
   };
-  SCENES.forEach((s, i) => {
+  // 2026-12-07 改成淡彩水墨：背景都是宣紙色（docs/spec-services-sketch.md K2），不再分深淺
+  SCENES.forEach((s) => {
     assert.ok(contrast(s.ink, s.bg) >= 4.5, `${s.id}: ink on background ${contrast(s.ink, s.bg).toFixed(2)}`);
     assert.ok(contrast(s.hook, s.bg) >= 4.5, `${s.id}: hook colour on background ${contrast(s.hook, s.bg).toFixed(2)}`);
-    const dark = lum(s.bg) < 0.1;
-    assert.equal(dark, i < 3, `${s.id}: ${i < 3 ? "dark (dusk → midnight)" : "light (new year on)"}`);
   });
   for (const s of SCENES) assert.match(sceneOf(s.id), /./, `${s.id} is on the page`);
 });
@@ -215,18 +212,11 @@ test("motion is slow and soft and never follows the scroll bar; no JavaScript or
   const words = css.match(/\.story\.is-live \.words\s*\{[^}]*\}/)?.[0] ?? "";
   assert.ok(secs(words).length && Math.min(...secs(words)) >= 1, `scenes fade in and out slowly (${secs(words)})`);
   assert.match(css, /\.story\.is-live \.scene:not\(\.is-current\) \.words\s*\{[^}]*opacity:\s*0/, "only the current scene's words show");
-  // 畫面跟著播到第幾句動（at-N = 已經出來 N 句）
-  for (const [scene, n, what] of [
-    ["promise", 2, ".orb"],
-    ["yuandan", 2, ".handover path"],
-    ["yuandan", 3, ".lamp-light"],
-    ["bayue", 1, ".art-peach"]
-  ])
-    assert.ok(css.includes(`.scene[data-scene="${scene}"].at-${n} ${what}`), `${scene}: ${what} moves when line ${n} is out`);
+  // 每一幕的插畫自己畫出來：docs/spec-services-sketch.md K3（test/services-sketch.test.mjs）
   const view = read("js/story-view.js");
   assert.doesNotMatch(view, /sceneProgress|getPropertyValue\("--p"\)/, "nothing is driven by the scroll position");
   assert.match(view, /beatTimes\(/, "lines follow the reading-pace timeline");
-  for (const id of ["merge", "home", "yearend"]) assert.match(view, new RegExp(`${id}: `), `${id}: its art plays by itself`);
+  assert.match(view, /yearend: /, "the year line plays by itself");
   assert.match(view, /prefers-reduced-motion: reduce/);
   assert.match(view, /if \(reduce[^)]*\) return/, "reduced motion: stays a normal article");
   assert.match(view, /addEventListener\("change"/, "reacts when reduced motion is switched on later");
@@ -277,10 +267,7 @@ test("second review: start when the words are in view, clean dark-to-light hando
   assert.match(view, /scrollIntoView\(\{ block: "center"/, "focused control comes to the middle of the screen");
   // d. 捲走就播完
   assert.match(view, /finishScene\(/, "a scene left half-way is finished");
-  // f. 列印：圖都是播完的樣子
-  const print = css.slice(css.indexOf("@media print"));
-  for (const sel of [".orb", ".lamp-light", ".art-peach", ".handover path"]) assert.ok(print.includes(sel), `print shows ${sel} finished`);
-  assert.match(print, /stroke-dashoffset:\s*0 !important/);
+  // f. 列印：圖都是畫完的樣子（docs/spec-services-sketch.md K5，test/services-sketch.test.mjs）
   // 一打開網頁還在標題卡上：沒有「上一幕」可以播完（不會出錯）；萬一出錯，拿掉 is-live，字不會全部藏著出不來
   assert.match(view, /let current = -1;/, "starts on the title card, not on a scene");
   assert.match(view, /classList\.remove\("is-live"\)/, "an error never leaves the words hidden");

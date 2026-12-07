@@ -40,7 +40,7 @@ function imageInfo(b) {
 
 // ── A. 能換哪些圖 ──
 test("A1. 每個圖位有路徑、中文名稱、哪一頁、寬高、去背；路徑不重複、檔案都在", () => {
-  assert.ok(SLOTS.length >= 10); // 2026-12-06 舊首頁拿掉後剩 13 個圖位
+  assert.ok(SLOTS.length >= 9); // 2026-12-07 服務頁改插畫，雲絲、桃樹、蓮花拿掉後剩 9 個圖位
   const seen = new Set();
   for (const s of SLOTS) {
     assert.match(s.path, /^assets\/[a-z0-9_/-]+\.(webp|png|jpg)$/, s.path);

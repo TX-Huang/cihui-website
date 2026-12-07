@@ -3,8 +3,8 @@
 // 字一句一句浮出來、畫面跟著播到第幾句動、背景慢慢轉成這一幕的顏色。動畫都不跟著捲軸
 // （使用者：一般人不會一直捲，跟著捲軸會卡在一半）。播過的幕捲回來就是播完的樣子。
 // 要求減少動畫、或很舊的瀏覽器：不加 is-live，就是一篇照順序讀的文章（祭改合計照樣會算）。
-import { SCENES, activeScene, beatTimes, smooth } from "./story.js";
-import { jiegaiPlan, money, mergeFrame, MERGE_MS, yearFrame, YEAR_MS, stopAt } from "./blueprint.js";
+import { SCENES, activeScene, beatTimes, sketchFrame, SKETCH_MS } from "./story.js";
+import { jiegaiPlan, money, yearFrame, YEAR_MS, stopAt } from "./blueprint.js";
 
 const motionPref = matchMedia("(prefers-reduced-motion: reduce)");
 const reduce = motionPref.matches;
@@ -41,11 +41,11 @@ function play(ms, draw) {
 const yearLine = document.getElementById("planLine");
 const yearRows = yearLine ? [...yearLine.querySelectorAll(".year-plan li")] : [];
 const yearAts = yearRows.map((li) => stopAt(li.style.getPropertyValue("--at")));
-function drawMerge(el, ms) {
-  const f = mergeFrame(ms);
-  el.style.setProperty("--apart", f.apart.toFixed(3));
-  el.style.setProperty("--label", f.label.toFixed(3));
-  el.style.setProperty("--word", f.word.toFixed(3));
+// 插畫（docs/spec-services-sketch.md K3）：--line 線稿刷到哪、--color 顏色暈開多大
+function drawSketch(el, ms) {
+  const f = sketchFrame(ms);
+  el.style.setProperty("--line", f.line.toFixed(3));
+  el.style.setProperty("--color", f.color.toFixed(3));
 }
 function drawYear(ms) {
   if (!yearLine) return;
@@ -54,13 +54,7 @@ function drawYear(ms) {
   yearLine.style.setProperty("--head", f.head.toFixed(3));
   yearRows.forEach((li, i) => li.classList.toggle("is-lit", f.on[i]));
 }
-const bloom = (el, b) => el.querySelector(".lotus")?.style.setProperty("--bloom", b.toFixed(3));
-const BLOOM_MS = 2800;
 const ARTS = {
-  // 兩道光合起來：名字先淡掉，合起來才出現「完整的能量防護」
-  merge: { at: 1, reset: (el) => drawMerge(el, 0), play: (el) => play(MERGE_MS, (t) => drawMerge(el, t)) },
-  // 蓮花慢慢從花苞開成花
-  home: { at: 1, reset: (el) => bloom(el, 0), play: (el) => play(BLOOM_MS, (t) => bloom(el, smooth(t / BLOOM_MS))) },
   // 一年的線從元旦亮到歲末，走到哪一站那一站才亮
   yearend: { at: 1, reset: () => drawYear(0), play: () => play(YEAR_MS, drawYear) }
 };
@@ -71,8 +65,11 @@ function makeScene(el) {
   const beats = [...el.querySelectorAll(".beat")];
   el.style.setProperty("--ink", pal.ink);
   el.style.setProperty("--hook", pal.hook);
-  const s = { el, pal, beats, words: el.querySelector(".words"), times: beatTimes(beats.map((b) => b.textContent)), timers: [], shown: 0, started: false, art: ARTS[pal.id], artDone: false };
+  el.style.setProperty("--lx", `${pal.light[0]}%`);
+  el.style.setProperty("--ly", `${pal.light[1]}%`);
+  const s = { el, pal, beats, words: el.querySelector(".words"), times: beatTimes(beats.map((b) => b.textContent)), timers: [], shown: 0, started: false, art: ARTS[pal.id], artDone: false, drawn: false };
   s.art?.reset(el);
+  drawSketch(el, 0);
   return s;
 }
 
@@ -85,6 +82,10 @@ function showBeats(s, k) {
     b.classList.toggle("is-past", i < k - 1);
   });
   for (let n = 1; n <= s.beats.length; n++) s.el.classList.toggle(`at-${n}`, n <= k);
+  if (!s.drawn) {
+    s.drawn = true;
+    play(SKETCH_MS, (t) => drawSketch(s.el, t));
+  }
   if (s.art && !s.artDone && k >= s.art.at) {
     s.artDone = true;
     s.art.play(s.el);
@@ -103,6 +104,10 @@ function finishScene(s) {
   s.started = true;
   s.timers.forEach(clearTimeout);
   s.timers = [];
+  if (!s.drawn) {
+    s.drawn = true;
+    drawSketch(s.el, SKETCH_MS);
+  }
   showBeats(s, s.beats.length);
 }
 
@@ -200,6 +205,6 @@ for (const [name, setup] of [
   try {
     setup();
   } catch (err) {
-    console.error(`${name} 沒有做出來：`, err);
+    console.error("%s 沒有做出來：", name, err);
   }
 }
