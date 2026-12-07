@@ -15,9 +15,9 @@ const hub = () => (existsSync(new URL("../admin.html", import.meta.url)) ? read(
 test("K1. 入口連到光明燈、素材和文字兩個後台，還沒做的寫還在做", () => {
   const html = hub();
   const links = [...html.matchAll(/<a class="hub-card" href="([^"]+)">[\s\S]*?<h2>([^<]+)<\/h2>\s*<p>([^<]+)<\/p>/g)].map((m) => [m[1], m[2], m[3].length > 6]);
-  assert.deepEqual(links, [["lamp-admin.html", "光明燈", true], ["asset-admin.html", "素材和文字", true], ["celebration-admin.html", "堂慶", true]]);
+  assert.deepEqual(links, [["lamp-admin.html", "光明燈", true], ["asset-admin.html", "素材和文字", true], ["celebration-admin.html", "堂慶", true], ["jigai-admin.html", "祭改", true]]);
   const soon = [...html.matchAll(/<div class="hub-card soon"[^>]*>[\s\S]*?<h2>([^<]+)<\/h2>[\s\S]*?還在做/g)].map((m) => m[1]);
-  assert.deepEqual(soon, ["活動管理", "祭改"]);
+  assert.deepEqual(soon, ["活動管理"]);
   assert.doesNotMatch(html.match(/<div class="hub-card soon"[\s\S]*?<\/main>/)?.[0] ?? "", /<a /, "還沒做的不給連結");
 });
 

@@ -118,6 +118,7 @@ export function loadScript({ github = null, assetPassword = "apw", token = githu
   });
   vm.runInContext(readFileSync(new URL("../tools/lamp-sheet.gs", import.meta.url), "utf8"), ctx);
   vm.runInContext(readFileSync(new URL("../tools/celebration-sheet.gs", import.meta.url), "utf8"), ctx);
+  vm.runInContext(readFileSync(new URL("../tools/jigai-sheet.gs", import.meta.url), "utf8"), ctx);
   if (github) vm.runInContext(readFileSync(new URL("../tools/asset-sheet.gs", import.meta.url), "utf8"), ctx);
   book.insertSheet("設定").appendRow(["密碼", "pw"]);
   if (github && assetPassword) book.getSheetByName("設定").appendRow(["素材密碼", assetPassword]);

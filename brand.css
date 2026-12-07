@@ -591,3 +591,28 @@ body.brand-page {
   }
 }
 /* </motion-a> */
+
+/* 祭改（jigai.html、jigai-admin.html） */
+.jg-note {
+  display: block;
+  margin-top: 0.15rem;
+  opacity: 0.75;
+}
+.jg-subtotal {
+  border-top: 1px dashed currentColor;
+  font-weight: 600;
+}
+.jg-plan-person {
+  display: grid;
+  gap: 0.35rem;
+}
+.jg-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+}
+.jg-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+}

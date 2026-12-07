@@ -4,7 +4,7 @@
 //
 // 2026-11-26 使用者：「Excel 匯入信眾與家戶資料 → 系統自動建立各戶登記資料 → 產生專屬登記與付款連結 →
 // 信眾核對資料是否正確，點選確認即為同意 → 選擇支付方式並付款 → 核對款項並更新登記狀態」；
-// 大燈 3600、小燈 1200（見下面「價錢」）；一戶一個連結；先做轉帳，綠界之後接；祭改「功能可以先做好」。
+// 大燈 3600、小燈 1200（見下面「價錢」）；一戶一個連結；先做轉帳，綠界之後接；祭改後來另外做（jigai.html）。
 // Excel 一列一盞燈；一家人「每列都寫地址，同地址就是一家，甚至有的地址不一樣，只有順序排在一起」
 // → 系統先猜（地址換了 = 下一戶），樞理在匯入畫面上自己合併、分開。
 // 2026-11-26 拿到實際資料以後：
@@ -13,9 +13,9 @@
 // - 價錢：大燈 3600、小燈 1200（2026-12-04 曾改 1800，2026-12-05 新試算表寫 1200，使用者：「改成 1200」）。同一個名目（例如身體健康）有時大有時小 → 大小照每一列的「金額」，不照名目。
 // - 實際的 Excel 第一欄是「輔助A」（名字＋數字），名字在後面那個沒有標題的欄。
 
-// 大燈、小燈的價錢寫死（使用者 2026-12-05：小燈「改成 1200」，test/source-sheet.test.mjs 11i、13a）；
-// jigai 0：祭改另計（不算進這次的錢），祭改價錢還是看試算表「設定」
-export const DEFAULT_PRICES = { big: 3600, small: 1200, jigai: 0 };
+// 大燈、小燈的價錢寫死（使用者 2026-12-05：小燈「改成 1200」，test/source-sheet.test.mjs 11i、13a）。
+// 祭改不在光明燈裡（使用者 2026-12-07：祭改另外做，docs/spec-jigai.md J1–J6）
+export const DEFAULT_PRICES = { big: 3600, small: 1200 };
 export const HID_RE = /^H\d{3,}$/; // 戶號：H001、H002…
 export const CARD_FEE_RATE = 0.028; // 信用卡：金流頁面上加 2.8%
 export const SIZE_NAMES = { big: "大燈", small: "小燈" };
@@ -31,7 +31,6 @@ const HEADERS = [
   ["hour", /時辰/],
   ["lamp", /光明燈|燈/],
   ["zodiac", /生肖/],
-  ["jigai", /祭改/],
   ["address", /地址/],
   ["amount", /^金額$/]
 ];
@@ -53,12 +52,12 @@ export function findHeader(rows) {
       const hit = HEADERS.find(([key, re]) => !(key in cols) && re.test(c));
       if (hit) cols[hit[0]] = i;
     });
-    // 最上面的大標題（「115年光明燈名冊」）不算：標題列要有燈或祭改，再加至少兩個認得的欄
-    if (!("lamp" in cols) && !("jigai" in cols)) continue;
+    // 最上面的大標題（「115年光明燈名冊」）不算：標題列要有燈，再加至少兩個認得的欄
+    if (!("lamp" in cols)) continue;
     if (Object.keys(cols).length < 3) continue;
     // 名字那欄常常沒有標題：用燈那欄前面第一個「沒有標題」的欄（截圖是 A 欄；實際檔案 A 欄是「輔助A」、名字在 B 欄）
     if (!("name" in cols)) {
-      const before = cols.lamp ?? cols.jigai;
+      const before = cols.lamp;
       const blank = cells.findIndex((c, i) => i < before && !c);
       cols.name = blank >= 0 ? blank : 0;
     }
@@ -87,7 +86,7 @@ const toAmount = (v) => {
 };
 
 // Excel 的每一列 → 一筆（一個人的一列）。名字空白：跟上一列同一個人（一盞燈一列，第二列以後常常不寫名字）。
-// 完全空白、沒有燈也沒有祭改的列：跳過。回傳 { records, error }
+// 沒有燈的列（空白、小計、只有祭改）：跳過。回傳 { records, error }
 export function readRows(rows) {
   const header = findHeader(rows);
   if (!header) return { records: [], error: "header" };
@@ -102,9 +101,8 @@ export function readRows(rows) {
   for (let r = at + 1; r < rows.length; r++) {
     const row = rows[r] ?? [];
     const lamps = splitItems(get(row, "lamp"));
-    const jigai = splitItems(get(row, "jigai"));
     let name = get(row, "name");
-    if (!lamps.length && !jigai.length) {
+    if (!lamps.length) {
       continue; // 小計列、空白列
     }
     const continued = !name && last !== null;
@@ -121,7 +119,6 @@ export function readRows(rows) {
       zodiac: get(row, "zodiac") || (continued ? last.zodiac : ""),
       address: (get(row, "address") || (continued ? last.address : "")).slice(0, 120),
       lamps: lamps.map((t) => t.slice(0, 20)),
-      jigai: jigai.map((t) => t.slice(0, 20)),
       amount: toAmount(get(row, "amount")),
       continued
     };
@@ -170,7 +167,7 @@ export function guessSizes(record, catalog, prices = DEFAULT_PRICES) {
 
 // 照 breaks 分成一戶一戶。sizes[i][j]：第 i 筆第 j 盞燈的大小。
 // 一戶 = { hid: 戶號, name: 第一個人的名字, address: 第一個有寫的地址, idx: [第幾筆…],
-//         people: [{ name, birth, hour, zodiac, address, lamps: [{ name, size }], jigai: [名目] }] }
+//         people: [{ name, birth, hour, zodiac, address, lamps: [{ name, size }] }] }
 // 有戶號：同一個戶號就是同一戶（就算 Excel 裡沒排在一起）；沒有戶號：照 breaks
 export function groupHouseholds(records, breaks, sizes) {
   const out = [];
@@ -188,11 +185,10 @@ export function groupHouseholds(records, breaks, sizes) {
     if (!home.address && r.address) home.address = r.address;
     let person = home.people.find((p) => (r.uid ? p.uid === r.uid : p.name === r.name));
     if (!person) {
-      person = { uid: r.uid ?? "", name: r.name, birth: r.birth, hour: r.hour, zodiac: r.zodiac, address: r.address, lamps: [], jigai: [] };
+      person = { uid: r.uid ?? "", name: r.name, birth: r.birth, hour: r.hour, zodiac: r.zodiac, address: r.address, lamps: [] };
       home.people.push(person);
     }
     r.lamps.forEach((n, j) => person.lamps.push({ name: n, size: sizes?.[i]?.[j] ?? null }));
-    for (const j of r.jigai) if (!person.jigai.includes(j)) person.jigai.push(j);
   });
   return out;
 }
@@ -207,7 +203,7 @@ export function checkImport(households) {
     if (bad >= 0) return { error: "hid", at: bad };
   }
   for (let h = 0; h < households.length; h++) {
-    const lines = households[h].people.reduce((n, p) => n + p.lamps.length + p.jigai.length, 0);
+    const lines = households[h].people.reduce((n, p) => n + p.lamps.length, 0);
     if (lines > MAX_LINES) return { error: "lines", at: h };
     if (households[h].people.some((p) => p.lamps.some((l) => !SIZE_NAMES[l.size]))) return { error: "size", at: h };
   }
@@ -219,21 +215,17 @@ const priceOf = (prices, key) => {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
 };
 
-// 一戶要付多少：光明燈照大小算；祭改有設價錢才算（沒設：另計，不算進來）
+// 一戶要付多少：光明燈照大小算
 export function householdTotal(household, prices = DEFAULT_PRICES) {
   let lamps = 0;
-  let jigai = 0;
-  for (const p of household?.people ?? []) {
-    for (const l of p.lamps) lamps += priceOf(prices, l.size);
-    jigai += p.jigai.length * priceOf(prices, "jigai");
-  }
-  return { lamps, jigai, total: lamps + jigai };
+  for (const p of household?.people ?? []) for (const l of p.lamps) lamps += priceOf(prices, l.size);
+  return { lamps, total: lamps };
 }
 
 // 一個人在 Excel 的金額跟系統算的不一樣（例如名目、大小選錯）：給樞理看的提醒
 export function amountMismatch(record, sizes, prices = DEFAULT_PRICES) {
   if (record.amount == null) return null;
-  const counted = sizes.reduce((n, s) => n + priceOf(prices, s), 0) + record.jigai.length * priceOf(prices, "jigai");
+  const counted = sizes.reduce((n, s) => n + priceOf(prices, s), 0);
   return counted === record.amount ? null : { excel: record.amount, counted };
 }
 
@@ -315,10 +307,7 @@ export function lineShare(url) {
 
 // 信眾看到的每一行：「大燈・生意興隆　NT$ 3,600」
 export function personLines(person, prices = DEFAULT_PRICES) {
-  const lines = person.lamps.map((l) => ({ label: `${SIZE_NAMES[l.size] ?? "燈"}・${l.name}`, amount: priceOf(prices, l.size) }));
-  const jp = priceOf(prices, "jigai");
-  for (const j of person.jigai) lines.push({ label: `祭改・${j}`, amount: jp, separate: !jp });
-  return lines;
+  return person.lamps.map((l) => ({ label: `${SIZE_NAMES[l.size] ?? "燈"}・${l.name}`, amount: priceOf(prices, l.size) }));
 }
 
 // 第二次匯入：每一戶是新的、要更新、還是付過款不能改（規格第 9 點）。existing：管理頁讀到的各戶

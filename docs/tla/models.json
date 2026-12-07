@@ -25,6 +25,20 @@
       "fail": [
         "docs/tla/AssetCommit-buggy.cfg"
       ]
+    },
+    {
+      "files": [
+        "tools/jigai-sheet.gs",
+        "js/jigai-store.js",
+        "js/jigai.js"
+      ],
+      "spec": "docs/tla/JigaiConfirm.tla",
+      "pass": [
+        "docs/tla/JigaiConfirm.cfg"
+      ],
+      "fail": [
+        "docs/tla/JigaiConfirm-buggy.cfg"
+      ]
     }
   ],
   "exempt": {}

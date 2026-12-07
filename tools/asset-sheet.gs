@@ -279,7 +279,7 @@ function albumRemovePhoto(data) {
 
 // ── 文字（規格 G） ──
 // 跟 js/text-slots.js 的 TEXT_PAGES 一樣（test/text-admin.test.mjs 會比對）
-const TEXT_FILES = ["index.html", "about.html", "events.html", "gallery.html", "services.html", "household.html", "celebration.html"];
+const TEXT_FILES = ["index.html", "about.html", "events.html", "gallery.html", "services.html", "household.html", "celebration.html", "jigai.html"];
 const TEXTS_JS = "js/texts.js";
 const TEXT_MAX = 2000;
 const HTML_TEXT_KEY = /^([a-z-]+\.html)#(t\d+)$/;

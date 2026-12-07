@@ -179,7 +179,6 @@ function renderPreview() {
       const who = el("span", { className: "hh-who" }, el("span", { className: "hh-rownum" }, `第 ${r.row} 列`), r.continued ? `（${r.name}）` : r.name);
       const lamps = el("span", { className: "hh-lamps" });
       r.lamps.forEach((n, j) => lamps.append(el("span", { className: "hh-lamp" }, n, sizeSelect(i, j))));
-      for (const j of r.jigai) lamps.append(el("span", { className: "hh-lamp" }, `祭改・${j}`));
       row.append(who, lamps);
       if (r.address && r.address !== home.address) row.append(el("span", { className: "small hh-other-addr" }, r.address));
       const off = amountMismatch(r, sizes[i], sheetPrices);

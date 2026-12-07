@@ -89,7 +89,7 @@ test("11f. 匯入時 uid 寫進家戶明細的最後一欄", () => {
   const lines = gs.sheets.get("家戶明細");
   const header = lines.rows[0];
   assert.equal(header.at(-1), "uid");
-  assert.deepEqual(lines.rows.slice(1).map((r) => r[header.length - 1]), ["H00101", "H00101"]);
+  assert.deepEqual(lines.rows.slice(1).map((r) => r[header.length - 1]), ["H00101"], "一盞燈一列（2026-12-07 起不寫祭改，docs/spec-jigai.md J4）");
 });
 
 test("11g. 管理頁有「從試算表讀入」；試用模式讀得到範例", async () => {
@@ -140,9 +140,9 @@ test("13a. 新格式：多一個空欄、7 位數 uid、小燈 1200 讀得進來
   const line = (uid, name, lamp, amount, jigai = "") => [uid, name, "", "", lamp, "羊", jigai, "太歲當頭 安太歲", "49歲", "彰化縣1號", amount];
   const { records, error } = readRows([head, line("H132501", "某某公司", "生意興隆", "3600"), line("H132502", "甲", "元神光采", "1200", "羊逢九")]);
   assert.equal(error, null);
-  assert.deepEqual(records.map((r) => [r.uid, r.hid, r.address, r.jigai]), [
-    ["H132501", "H1325", "彰化縣1號", []],
-    ["H132502", "H1325", "彰化縣1號", ["羊逢九"]]
+  assert.deepEqual(records.map((r) => [r.uid, r.hid, r.address, "jigai" in r]), [
+    ["H132501", "H1325", "彰化縣1號", false],
+    ["H132502", "H1325", "彰化縣1號", false]
   ]);
   const sizes = records.map((r) => guessSizes(r, {}, DEFAULT_PRICES));
   assert.deepEqual(sizes, [["big"], ["small"]]);
@@ -260,7 +260,7 @@ test("13b. 試算表公式錯誤當空白", () => {
   const errors = ["#VALUE!", "#REF!", "#N/A", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#ERROR!"];
   const { records } = readRows([HEAD, ...errors.map((e, i) => row(`H0010${i}`, `人${i}`, "家運昌隆", "3600", "巳", e))]);
   assert.equal(records.length, errors.length);
-  assert.ok(records.every((r) => r.jigai.length === 0), JSON.stringify(records.map((r) => r.jigai)));
+  assert.ok(records.every((r) => !("jigai" in r)), "祭改欄不讀（docs/spec-jigai.md J1）");
   const named = readRows([HEAD, row("H00101", "甲", "家運昌隆", "3600"), row("H00101", "#VALUE!", "身體健康", "1200")]).records;
   assert.equal(named[1].name, "甲", "名字是錯誤：當作空白，跟上一列同一個人");
 });

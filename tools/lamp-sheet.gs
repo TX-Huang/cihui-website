@@ -17,9 +17,9 @@
 // 2026-11-26 加了「一戶一個連結」（樞理匯入 Excel → 每戶核對、付款）。多三個地方（第一次用到時自己建）：
 //   「家戶」：一戶一列。狀態是照「應付金額 − 已收款金額」算的（規格 test/household.test.mjs 第 10 點），
 //            請在網頁（lamp-admin.html）上改，不要直接改試算表的狀態或金額，不然錢會對不上。
-//   「家戶明細」：每戶的每個人、每盞燈、每項祭改一列。
+//   「家戶明細」：每戶的每個人、每盞燈一列（2026-12-07 起祭改另外做，見 tools/jigai-sheet.gs；舊的祭改列留著不讀）。
 //   「異動紀錄」（2026-11-29）：每次匯入、更新、作廢、收款、退款都寫一列：時間、動作、戶號、狀態和金額前後。
-//   「設定」：A 欄名稱、B 欄值。第一次會自己補上：祭改價錢（空的＝另計）、
+//   「設定」：A 欄名稱、B 欄值。第一次會自己補上：
 //            銀行名稱、銀行代碼、帳號、戶名、信用卡手續費 2.8%、收款條碼圖片網址。轉帳資料請樞理自己填。
 //   大燈 3600、小燈 1200 寫在程式裡（LAMP_PRICES），「設定」裡的大燈價錢、小燈價錢不看。
 
@@ -124,6 +124,8 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.action === "household") return getHousehold(e.parameter.id);
   const celebration = typeof celebrationGet === "function" ? celebrationGet(e && e.parameter) : null; // 堂慶（tools/celebration-sheet.gs）
   if (celebration) return celebration;
+  const jigai = typeof jigaiGet === "function" ? jigaiGet(e && e.parameter) : null; // 祭改（tools/jigai-sheet.gs）
+  if (jigai) return jigai;
   return answer({ ok: false, error: "unknown" });
 }
 
@@ -150,6 +152,8 @@ function doPost(e) {
   if (action === "sourceRows") return sourceRows(data);
   const celebration = typeof celebrationAction === "function" ? celebrationAction(data) : null; // 堂慶（tools/celebration-sheet.gs）
   if (celebration) return celebration;
+  const jigai = typeof jigaiAction === "function" ? jigaiAction(data) : null; // 祭改（tools/jigai-sheet.gs）
+  if (jigai) return jigai;
   const asset = typeof assetAction === "function" ? assetAction(data) : null; // 素材後台（tools/asset-sheet.gs）
   if (asset) return asset;
   return answer({ ok: false, error: "unknown" });
@@ -240,7 +244,6 @@ HOME_HEADER.forEach((h, i) => (COL[h] = i + 1));
 // 設定分頁：A 欄名稱、B 欄值。沒有的自己補上（B1 原本就是密碼）
 const SETTING_DEFAULTS = [
   ["密碼", ""],
-  ["祭改價錢", ""],
   ["銀行名稱", ""],
   ["銀行代碼", ""],
   ["帳號", ""],
@@ -271,7 +274,7 @@ const toNumber = (v) => {
 
 function prices(s) {
   const fee = Number(String(s["信用卡手續費"] || "").replace(/[^\d.]/g, ""));
-  return { big: LAMP_PRICES.big, small: LAMP_PRICES.small, jigai: toNumber(s["祭改價錢"]), cardFee: isFinite(fee) ? fee / 100 : 0.028 };
+  return { big: LAMP_PRICES.big, small: LAMP_PRICES.small, cardFee: isFinite(fee) ? fee / 100 : 0.028 };
 }
 
 // 給信眾看的付款資料（密碼不給）
@@ -404,11 +407,10 @@ function getHousehold(id) {
       .forEach((r) => {
         let p = people.find((x) => x.name === r[2]);
         if (!p) {
-          p = { name: r[2], birth: r[3], hour: r[4], zodiac: r[5], address: r[6], lamps: [], jigai: [] };
+          p = { name: r[2], birth: r[3], hour: r[4], zodiac: r[5], address: r[6], lamps: [] };
           people.push(p);
         }
-        if (r[7] === "祭改") p.jigai.push(r[8]);
-        else p.lamps.push({ name: r[8], size: r[9] === "小燈" ? "small" : "big" });
+        if (r[7] === "光明燈") p.lamps.push({ name: r[8], size: r[9] === "小燈" ? "small" : "big" });
       });
   }
   home.people = people;
@@ -458,12 +460,11 @@ function importHouseholds(data) {
       const built = homeLines(id, people, p);
       if (!built) return answer({ ok: false, error: "size" });
       const lampSum = built.lampSum;
-      const jigaiSum = built.jigaiSum;
       built.rows.forEach((r) => lineRows.push(r));
       const name = String(h.name || people[0].name || "").slice(0, 40);
       const address = String(h.address || "").slice(0, 120);
       if (old) {
-        changes.push({ row: at, id: id, old: old, next: Object.assign(afterUpdate(old, lampSum + jigaiSum), { name: name }), values: [cell(name), cell(address), people.length, lampSum, jigaiSum, lampSum + jigaiSum] });
+        changes.push({ row: at, id: id, old: old, next: Object.assign(afterUpdate(old, lampSum), { name: name }), values: [cell(name), cell(address), people.length, lampSum, "", lampSum] });
         updated.push({ id: id, hid: hid, name: name });
         continue;
       }
@@ -474,13 +475,12 @@ function importHouseholds(data) {
       row[COL["地址"] - 1] = cell(address);
       row[COL["人數"] - 1] = people.length;
       row[COL["光明燈合計"] - 1] = lampSum;
-      row[COL["祭改合計"] - 1] = jigaiSum;
-      row[COL["應付金額"] - 1] = lampSum + jigaiSum;
+      row[COL["應付金額"] - 1] = lampSum; // 「祭改合計」欄留空（祭改另外做；欄位不刪，舊資料才不會錯位）
       row[COL["狀態"] - 1] = STATUS.pending;
       row[COL["建立時間"] - 1] = now;
       row[COL["資料版本"] - 1] = 1;
       homeRows.push(row);
-      made.push({ id: id, hid: hid, name: name, total: lampSum + jigaiSum, status: STATUS.pending, paid: 0 });
+      made.push({ id: id, hid: hid, name: name, total: lampSum, status: STATUS.pending, paid: 0 });
     }
     // 全部檢查完才寫（資料有錯就一筆都不改）。寫的順序：先加新明細 → 再刪舊明細 → 最後才改家戶，
     // 中途被 Google 中斷時，家戶還是舊的金額和狀態（不會變成新金額配上空的明細）
@@ -501,11 +501,10 @@ function importHouseholds(data) {
   });
 }
 
-// 一戶的明細（每個人、每盞燈、每項祭改一列）和金額；有燈沒選大小：null
+// 一戶的明細（每個人、每盞燈一列）和金額；有燈沒選大小：null
 function homeLines(id, people, p) {
   const rows = [];
   let lampSum = 0;
-  let jigaiSum = 0;
   let order = 0;
   for (const person of people) {
     const base = [cell(String(person.name || "").slice(0, 40)), asText(String(person.birth || "").slice(0, 40)), cell(String(person.hour || "").slice(0, 20)), cell(String(person.zodiac || "").slice(0, 10)), cell(String(person.address || "").slice(0, 120))];
@@ -515,12 +514,8 @@ function homeLines(id, people, p) {
       lampSum += p[l.size];
       rows.push([id, ++order].concat(base, ["光明燈", cell(String(l.name || "").slice(0, 20)), SIZE_NAMES[l.size], p[l.size], uid]));
     }
-    for (const j of (Array.isArray(person.jigai) ? person.jigai : []).slice(0, 60)) {
-      jigaiSum += p.jigai;
-      rows.push([id, ++order].concat(base, ["祭改", cell(String(j || "").slice(0, 20)), "", p.jigai || "另計", uid]));
-    }
   }
-  return { rows: rows, lampSum: lampSum, jigaiSum: jigaiSum };
+  return { rows: rows, lampSum: lampSum };
 }
 
 // 舊的試算表少了後來加的 uid 欄：補上標題

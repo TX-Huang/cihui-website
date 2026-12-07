@@ -39,7 +39,7 @@ function renderPeople() {
     if (facts.length) card.append(el("p", { className: "small hh-facts" }, ...facts.map((f) => el("span", { className: "hh-fact" }, f))));
     const list = el("ul", { className: "hh-lines" });
     for (const line of personLines(p, prices)) {
-      list.append(el("li", {}, el("span", {}, line.label), el("span", { className: "hh-price" }, line.separate ? "另計" : money(line.amount))));
+      list.append(el("li", {}, el("span", {}, line.label), el("span", { className: "hh-price" }, money(line.amount))));
     }
     card.append(list);
     box.append(card);
@@ -48,7 +48,6 @@ function renderPeople() {
   const topUp = home.paid > 0 && due() > 0;
   say("paidNote", topUp ? `已付 ${money(home.paid)}，還要補 ${money(due())}。` : "");
   $("paidNote").hidden = !topUp;
-  $("jigaiNote").hidden = !home.people.some((p) => p.jigai.length) || prices.jigai > 0;
   return due();
 }
 
@@ -94,7 +93,7 @@ function render() {
   $("confirmedNote").hidden = s === STATUS.pending;
   $("payStep").hidden = s !== STATUS.confirmed;
   $("afterStep").hidden = ![STATUS.reported, STATUS.paid, STATUS.refund].includes(s);
-  const nothingToPay = s === STATUS.confirmed && due() === 0; // 只有祭改另計、應付 0 元
+  const nothingToPay = s === STATUS.confirmed && due() === 0; // 應付 0 元（例如之前付的剛好夠）
   if (nothingToPay) {
     $("payStep").hidden = true;
     $("afterStep").hidden = false;

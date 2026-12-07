@@ -111,7 +111,8 @@ const row = (name, lamp, address, amount = "", jigai = "") => [name, "", "", lam
 test("1. 找標題列：空白、全形空白不算；名字欄沒標題就是第一欄", () => {
   const h = findHeader([["115年光明燈名冊"], HEAD]); // 最上面的大標題不能當成標題列
   assert.equal(h.at, 1);
-  assert.deepEqual([h.cols.name, h.cols.birth, h.cols.lamp, h.cols.jigai, h.cols.address, h.cols.amount], [0, 1, 3, 5, 6, 8]);
+  assert.deepEqual([h.cols.name, h.cols.birth, h.cols.lamp, h.cols.address, h.cols.amount], [0, 1, 3, 6, 8]);
+  assert.equal("jigai" in h.cols, false, "2026-12-07 祭改另外做：祭改項目欄不讀（docs/spec-jigai.md J1）");
   assert.equal(findHeader([["隨便"], ["什麼"]]), null);
 });
 
@@ -156,7 +157,7 @@ test("3. 大小：先看金額（3600 大、1200 小），沒寫金額才照名�
   assert.deepEqual(guessSizes({ lamps: ["甲", "乙"], amount: 3600 }, catalog), [null, null]);
 });
 
-test("2-4. 分成一戶一戶、算錢、祭改另計", () => {
+test("2-4. 分成一戶一戶、算錢（祭改不在光明燈裡，docs/spec-jigai.md J1–J4）", () => {
   const { records } = readRows([HEAD, row("王大明", "光明", "台中市1號", "3600", "太歲"), row("", "元辰", "", "1200"), row("王小美", "光明", "台中市5號", "3600")]);
   const breaks = [true, false, false]; // 樞理把王小美併進來
   const sizes = [["big"], ["small"], ["big"]];
@@ -169,10 +170,9 @@ test("2-4. 分成一戶一戶、算錢、祭改另計", () => {
     { name: "光明", size: "big" },
     { name: "元辰", size: "small" }
   ]);
-  assert.deepEqual(homes[0].people[0].jigai, ["太歲"]);
-  assert.deepEqual(householdTotal(homes[0]), { lamps: 8400, jigai: 0, total: 8400 });
-  assert.deepEqual(householdTotal(homes[0], { big: 3600, small: 1200, jigai: 500 }), { lamps: 8400, jigai: 500, total: 8900 });
-  assert.equal(personLines(homes[0].people[0])[2].separate, true);
+  assert.equal("jigai" in homes[0].people[0], false);
+  assert.deepEqual(householdTotal(homes[0]), { lamps: 8400, total: 8400 });
+  assert.equal(personLines(homes[0].people[0]).length, 2);
 });
 
 test("3. 還有燈沒選大小：不能建立", () => {

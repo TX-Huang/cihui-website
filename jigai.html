@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>祭改核對</title>
+    <!-- 貼連結時 LINE、FB 顯示的標題和圖 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="祭改核對" />
+    <meta property="og:image" content="https://tx-huang.github.io/cihui-website/assets/og-muniang.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <!-- 每戶的專屬連結（編號在 # 後面），不給搜尋引擎收錄 -->
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=Noto+Sans+TC:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="js/theme-early.js"></script>
+    <link rel="stylesheet" href="pages.css" />
+    <link rel="stylesheet" href="brand.css" />
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body class="brand-page">
+    <header class="topbar">
+      <nav class="pill" aria-label="主選單">
+        <a class="brand" href="index.html" data-t="t1">慈惠道場</a>
+        <a href="about.html" data-t="t2">關於道場</a>
+        <a href="events.html" data-t="t3">法會活動</a>
+        <a href="services.html" data-t="t4">服務</a>
+        <a href="gallery.html" data-t="t5">相簿</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero hero-brand">
+        <div class="hero-img" aria-hidden="true"></div>
+        <div class="hero-text">
+          <img class="brand-logo" src="assets/brand-logo.png" alt="慈惠道場標誌" width="229" height="360" />
+          <h1 id="roundName" data-no-t="程式會換成這一期的名稱">祭改</h1>
+          <p class="brand-rule" aria-hidden="true"><span></span></p>
+          <p class="brand-sub" data-t="t6">消災解厄・祈求平安</p>
+          <p class="lead" data-t="t7">請核對您家人的祭改項目，確認後即可付款</p>
+        </div>
+      </div>
+
+      <div class="content lamp">
+        <p class="hh-admin-bar" id="adminBar" hidden>
+          <a id="adminBack" href="jigai-admin.html" data-t="t8">← 回管理頁</a>
+          <span data-t="t9">樞理預覽：這是信眾看到的畫面。確認、回報轉帳請讓信眾自己按。</span>
+        </p>
+        <p class="lamp-demo" id="lampDemo" hidden data-t="t10">試用模式：不會真的登記、也不會真的付款。</p>
+        <p class="lamp-msg" id="loadMsg" role="status" aria-live="polite" data-t="t11">讀取中…</p>
+
+        <!-- 1. 核對項目 -->
+        <section id="checkStep" hidden>
+          <p class="hh-intro"><span id="homeTitle"></span> <span data-t="t31">闔家平安：</span><br />
+            <span data-t="t32">祭改將於</span> <strong id="roundDate"></strong> <span data-t="t33">舉行。下面是今年為您家人預備的祭改項目，請核對；確認後道場就照這份準備。</span></p>
+          <p class="small" data-t="t12">項目要調整，請聯絡樞理。</p>
+          <p class="small" id="deadlineNote" hidden><span data-t="t34">請在</span> <span id="roundDeadline"></span> <span data-t="t35">前確認。</span></p>
+          <h2 data-t="t13">步驟一　核對項目</h2>
+          <div id="people"></div>
+          <div class="hh-total">
+            <span data-t="t14">應付金額</span>
+            <strong id="totalAmount"></strong>
+          </div>
+          <div id="confirmBox">
+            <p class="small" data-t="t15">點選「確認」即表示您同意以上祭改項目。</p>
+            <div class="lamp-ask-bar">
+              <button class="lamp-btn" id="confirmBtn" type="button" data-t="t16">確認</button>
+            </div>
+            <p class="lamp-msg" id="confirmMsg" role="status" aria-live="polite"></p>
+          </div>
+          <div id="confirmedNote" hidden>
+            <p class="hh-done-note" data-t="t17">✓ 您已確認祭改項目</p>
+            <p class="small" data-t="t18">如需更改請聯絡樞理。</p>
+          </div>
+        </section>
+
+        <!-- 2. 付款 -->
+        <section id="payStep" hidden>
+          <h2 id="payTitle" tabindex="-1" data-t="t19">步驟二　轉帳付款</h2>
+          <div class="hh-pay">
+            <h3><svg class="pay-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18" /></svg><span data-t="t20">銀行轉帳</span></h3>
+            <dl class="hh-bank">
+              <dt data-t="t21">銀行</dt>
+              <dd id="bankName"></dd>
+              <dt data-t="t22">帳號</dt>
+              <dd>
+                <button class="hh-copy" id="copyAccount" type="button" aria-describedby="copyHint">
+                  <span id="bankAccount"></span>
+                  <span class="hh-copy-tag" data-t="t23">點一下複製</span>
+                </button>
+              </dd>
+              <dt data-t="t24">戶名</dt>
+              <dd id="bankHolder"></dd>
+              <dt data-t="t25">金額</dt>
+              <dd>
+                <button class="hh-copy" id="copyAmount" type="button">
+                  <span id="payAmount"></span>
+                  <span class="hh-copy-tag" data-t="t26">點一下複製</span>
+                </button>
+              </dd>
+            </dl>
+            <p class="lamp-msg" id="copyHint" role="status" aria-live="polite"></p>
+            <img class="hh-qr" id="payQr" alt="收款條碼" hidden />
+            <label class="lamp-label" for="last5" data-t="t27">轉帳後，請填您的帳號末五碼（讓樞理對帳）</label>
+            <div class="lamp-hour-row">
+              <input class="lamp-input" id="last5" type="text" inputmode="numeric" maxlength="5" autocomplete="off" />
+              <button class="lamp-btn" id="reportBtn" type="button" data-t="t28">我已轉帳</button>
+            </div>
+            <p class="lamp-msg" id="reportMsg" role="alert"></p>
+          </div>
+        </section>
+
+        <!-- 3. 之後 -->
+        <section id="afterStep" hidden>
+          <h2 id="afterTitle" tabindex="-1"></h2>
+          <p id="afterText"></p>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <p data-t="t29">慈惠道場 · 主祀瑤池金母，陪祀九天玄女、中壇元帥、福德正神</p>
+      <p><a href="index.html" data-t="t30">回首頁</a></p>
+    </footer>
+
+    <script type="module" src="js/jigai-view.js"></script>
+    <script type="module" src="js/theme-switch.js"></script>
+  </body>
+</html>

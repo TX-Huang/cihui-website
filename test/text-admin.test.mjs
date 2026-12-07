@@ -41,7 +41,7 @@ function untagged(html) {
 }
 
 test("G1/G2. 給信眾看的頁，每一段中文字都標了 data-t（或在待填框、寫了理由的 data-no-t 裡）", () => {
-  assert.deepEqual(TEXT_PAGES.map((p) => p.file), ["index.html", "about.html", "events.html", "gallery.html", "services.html", "household.html", "celebration.html"]);
+  assert.deepEqual(TEXT_PAGES.map((p) => p.file), ["index.html", "about.html", "events.html", "gallery.html", "services.html", "household.html", "celebration.html", "jigai.html"]);
   const gsFiles = JSON.parse(/const TEXT_FILES = (\[[^\]]*\]);/.exec(read("tools/asset-sheet.gs"))[1]);
   assert.deepEqual(gsFiles, TEXT_PAGES.map((p) => p.file), "Apps Script 的 TEXT_FILES 跟 js/text-slots.js 一樣");
   const pyPages = JSON.parse(/^PAGES = (\[[^\]]*\])$/m.exec(read("tools/tag_texts.py"))[1]);
