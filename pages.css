@@ -2005,4 +2005,9 @@ h1[data-write] .title-char {
   display: inline-block;
   line-height: 0;
 }
+/* 筆畫顏色跟著標題的字色走（換日／夜主題時才會跟著換）。Hanzi Writer 把顏色寫在 path 的 stroke 屬性上，
+   用 CSS 蓋過去；它的 updateColor 換到一半會有幾筆留舊色（2026-12-07 錄影看到） */
+h1[data-write] .title-char path[clip-path] {
+  stroke: currentColor;
+}
 /* </title-write> */
