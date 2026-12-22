@@ -145,3 +145,10 @@ test("14h. 金色的字夠清楚：對比至少 4.5", () => {
   const ratio = (lum("#fbf8f2") + 0.05) / (lum(hex) + 0.05);
   assert.ok(ratio >= 4.5, `對比 ${ratio.toFixed(2)}`);
 });
+
+test("選單上現在這一頁：白天深底要配淺字（.brand-page .pill a 的灰字不能蓋過它）", () => {
+  const css = read("brand.css");
+  const plain = css.indexOf(".brand-page .pill a {");
+  const current = css.search(/\.brand-page \.pill a\[aria-current="page"\] \{\s*color: var\(--ivory\);/);
+  assert.ok(plain >= 0 && current > plain);
+});

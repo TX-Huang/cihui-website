@@ -64,6 +64,9 @@ body.brand-page {
 .brand-page .pill a {
   color: var(--ink-soft);
 }
+.brand-page .pill a[aria-current="page"] {
+  color: var(--ivory);
+}
 .brand-page .pill a:hover {
   color: var(--navy);
   background: rgba(190, 150, 96, 0.12);
@@ -324,7 +327,6 @@ body.brand-page {
 }
 .origin-points {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 16px;
   margin-top: 20px;
 }
@@ -344,6 +346,35 @@ body.brand-page {
 .origin-points p,
 .steward p {
   margin: 0;
+}
+.tenets {
+  margin: 10px 0 0;
+}
+.tenets > div {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 2px 16px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--gold-hair);
+}
+.tenets > div:last-child {
+  padding-bottom: 0;
+}
+.tenets dt {
+  color: var(--gold-ink);
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.tenets dd {
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .tenets > div {
+    grid-template-columns: 1fr;
+  }
 }
 .chronicle {
   list-style: none;
