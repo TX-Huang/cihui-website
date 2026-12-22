@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { writingPlan, medianLength } from "../js/title-write.js";
+import { writingPlan, medianLength } from "../js/brush-write.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const exists = (p) => existsSync(new URL(`../${p}`, import.meta.url));
@@ -10,7 +10,7 @@ const homeTitle = () => (exists("js/home-title.js") ? read("js/home-title.js") :
 const strokesOf = (ch) => JSON.parse(read(`assets/strokes/${ch.codePointAt(0).toString(16)}.json`));
 const TITLE = [..."慈惠道場"];
 
-// Hanzi Writer 一筆的時間：(長度 + 600) / (3 × speed)，見 js/title-write.js 的 writingPlan
+// Hanzi Writer 一筆的時間：(長度 + 600) / (3 × speed)，見 js/brush-write.js 的 writingPlan
 function totalMs(lengths, plan) {
   const strokes = lengths.flat();
   const drawing = strokes.reduce((t, len) => t + (len + 600) / (3 * plan.speed), 0);
@@ -24,16 +24,25 @@ test("H1. 一個字一個字寫，每個字大約 1.4 秒；香檳金、留著�
   const plan = writingPlan(lengths, HOME_MS_PER_CHAR);
   assert.ok(Math.abs(totalMs(lengths, plan) - 1400 * TITLE.length) < 1, `整句 ${Math.round(totalMs(lengths, plan))} 毫秒`);
   assert.match(homeTitle(), /writingPlan\([^)]*HOME_MS_PER_CHAR\)/);
-  assert.match(homeTitle(), /writeOneByOne\(win, writers, pace\.charGap\)/, "跟內頁一樣：寫完一個字才寫下一個");
-  assert.match(read("js/title-write.js"), /for \(const writer of writers\) \{\s*await writer\.animateCharacter\(\)/);
+  assert.match(homeTitle(), /writeOneByOne\(win, writers, pace\.charGap\)/, "寫完一個字才寫下一個");
+  assert.match(read("js/brush-write.js"), /for \(const writer of writers\) \{\s*await writer\.animateCharacter\(\)/);
   const css = read("home.css");
   assert.match(css, /\.hero h1\.written \.ch svg \{[^}]*filter: drop-shadow\(0 0 30px rgba\(230, 203, 156, 0\.35\)\)/, "金色光暈");
   assert.match(css, /\.hero h1\.written \.ch path\[clip-path\] \{\s*stroke: currentColor;/, "筆畫跟著標題的香檳金");
 });
 
-test("H1b. 內頁標題的速度不變（每字 1.8 秒）", () => {
-  const lengths = [..."關於道場"].map((ch) => strokesOf(ch).medians.map(medianLength));
-  assert.ok(Math.abs(totalMs(lengths, writingPlan(lengths)) - 1800 * 4) < 1);
+test("H2b. 0.8 秒從開場動畫開始算：網路慢的時候也是標誌先出來", () => {
+  assert.match(homeTitle(), /const opened = win\.performance\.now\(\);/);
+  assert.match(homeTitle(), /HOME_START_MS - \(win\.performance\.now\(\) - opened\)/);
+  const page = read("index.html");
+  assert.ok(page.indexOf('src="js/home.js"') < page.indexOf('src="js/home-title.js"'), "home.js（標誌）先跑");
+});
+
+test("H11. 第一次打開也來得及寫：筆順檔和寫字的程式在頁面開頭先下載", () => {
+  const page = read("index.html");
+  for (const ch of TITLE) assert.ok(page.includes(`<link rel="preload" as="fetch" crossorigin href="assets/strokes/${ch.codePointAt(0).toString(16)}.json" />`), ch);
+  for (const f of ["js/brush-write.js", "js/vendor/hanzi-writer.esm.js"]) assert.ok(page.includes(`<link rel="modulepreload" href="${f}" />`), f);
+  assert.match(homeTitle(), /elapsed: hiddenFor\(win, boxes\[0\]\)/, "從藏起來開始算，不從點進網址算");
 });
 
 test("H2. 開場 0.8 秒才開始寫，取代原本的模糊淡入", async () => {

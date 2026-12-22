@@ -39,6 +39,20 @@
       "fail": [
         "docs/tla/JigaiConfirm-buggy.cfg"
       ]
+    },
+    {
+      "files": [
+        "js/brush-write.js",
+        "js/home-title.js",
+        "js/creed-write.js"
+      ],
+      "spec": "docs/tla/BrushSwap.tla",
+      "pass": [
+        "docs/tla/BrushSwap.cfg"
+      ],
+      "fail": [
+        "docs/tla/BrushSwap-buggy.cfg"
+      ]
     }
   ],
   "exempt": {}

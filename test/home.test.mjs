@@ -6,7 +6,7 @@
 // H1. 首頁的選單跟內頁一樣（慈惠道場、關於道場、法會活動、服務、相簿），字都標了 data-t（素材後台能改）。
 // H2. 首屏：道場照片墊底、LOGO、「慈惠道場」一字一個 span（報讀軟體念整個詞）、兩句聖號、副標、兩顆按鈕；
 //     主按鈕是毛玻璃（.btn-glass），連到下面那一段。
-// H3. 往下：「信仰不止於仰望」一段、三張卡片、六個入口（連到真的頁）、兩處母娘殿（地址＋地圖連結，開新分頁）。
+// H3. 往下：道場宗旨一段（H11）、三張卡片、六個入口（連到真的頁）、兩處母娘殿（地址＋地圖連結，開新分頁）。
 // H4. GSAP、Motion 放在自己網站（vendor/），不從 CDN 載；授權寫在 vendor/README.md。
 // H5. 沒開 JavaScript、或要求減少動態：全部內容直接看得到，不藏也不動。
 // H6. 開場動畫不管怎樣 6 秒內一定把字全部秀出來（背景分頁、慢手機也一樣）。
@@ -16,6 +16,8 @@
 // H9. 以前首頁的程式、樣式、圖都拿掉了，沒有東西還連到它們。
 // H10. 大標題「慈惠道場」用使用者選的 4 號字體 Kaisei HarunoUmi 700（2026-12-06，docs/previews/title-fonts.html）：
 //      Google Fonts 只下載這四個字（text=），缺字或載不到時退回原本的宋體；不讓瀏覽器自己加粗。
+// H11. 2026-12-22 使用者：「以道為根，以矩為律，以丹為本；修心立德，人靈並進。」代替主頁的一些字：
+//      放在首屏下面第一段的大字，換掉「信仰不止於仰望，更在於行走之間」；手機上一句一行，一句不會從中間斷開。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -48,10 +50,9 @@ test("H2. 首屏：照片、LOGO、一字一字的大標題、聖號、兩顆按
   assert.match(hero, /<a class="btn btn-solid" href="about\.html#origin">/); // 2026-12-06 關於道場拿掉神明卡片，改連道場緣起
 });
 
-test("H3. 下面幾段：信仰、三張卡片、六個入口連到真的頁、兩處母娘殿", () => {
+test("H3. 下面幾段：宗旨、三張卡片、六個入口連到真的頁、兩處母娘殿", () => {
   const page = html();
   assert.match(page, /<section class="root-sec" id="root">/);
-  assert.match(page, /信仰不止於仰望/);
   assert.equal((page.match(/<article class="card"/g) || []).length, 3);
   const tiles = [...page.matchAll(/<a class="tile" href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(tiles, ["about.html", "about.html#origin", "events.html", "services.html", "gallery.html", "#places"]);
@@ -137,4 +138,15 @@ test("H10. 大標題用 4 號字體 Kaisei HarunoUmi 700，只下載這四個字
   assert.match(h1, /font-family:\s*"Kaisei HarunoUmi",\s*var\(--serif\)/, "缺字退回宋體");
   assert.match(h1, /font-weight:\s*700/);
   assert.match(h1, /font-synthesis:\s*none/);
+});
+
+test("H11. 首屏下面第一段的大字是道場宗旨，一句不斷開，手機一句一行", () => {
+  const sec = html().match(/<section class="root-sec"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const creed = sec.match(/<h2 class="creed">[\s\S]*?<\/h2>/)?.[0] ?? "";
+  const phrases = [...creed.matchAll(/<span class="phrase">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(phrases, ["以道為根，", "以矩為律，", "以丹為本；", "修心立德，", "人靈並進。"]);
+  assert.equal((creed.match(/class="line"/g) || []).length, 2, "電腦上兩行");
+  assert.doesNotMatch(sec, /信仰不止於仰望|更在於行走之間|以母娘為根/);
+  assert.match(css(), /\.creed \.phrase\s*\{[^}]*display:\s*inline-block/);
+  assert.match(css(), /@media \(max-width: 560px\)\s*\{\s*\.creed \.phrase\s*\{\s*display:\s*block/);
 });

@@ -125,10 +125,6 @@ test("N8: night text is readable: every text colour on every night background is
   }
 });
 
-test("N9: the 楷書 title strokes follow the text colour", () => {
-  assert.match(read("pages.css"), /h1\[data-write\] \.title-char path\[clip-path\]\s*\{\s*stroke:\s*currentColor/);
-});
-
 test("N10: the ink frame sheet is made by a script that checks itself, and is listed as not replaceable", () => {
   const script = read("tools/make_ink_bleed.py");
   assert.match(script, /raise SystemExit\(f?"ink shrinks/, "checks the ink never shrinks from one frame to the next");

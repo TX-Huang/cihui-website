@@ -13,6 +13,12 @@
     />
     <link href="https://fonts.googleapis.com/css2?family=Kaisei+HarunoUmi:wght@700&text=%E6%85%88%E6%83%A0%E9%81%93%E5%A0%B4&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="home.css" />
+    <link rel="modulepreload" href="js/brush-write.js" />
+    <link rel="modulepreload" href="js/vendor/hanzi-writer.esm.js" />
+    <link rel="preload" as="fetch" crossorigin href="assets/strokes/6148.json" />
+    <link rel="preload" as="fetch" crossorigin href="assets/strokes/60e0.json" />
+    <link rel="preload" as="fetch" crossorigin href="assets/strokes/9053.json" />
+    <link rel="preload" as="fetch" crossorigin href="assets/strokes/5834.json" />
     <script>
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
     </script>
@@ -20,6 +26,7 @@
     <script src="vendor/motion.min.js" defer></script>
     <script src="js/home.js" defer></script>
     <script type="module" src="js/home-title.js"></script>
+    <script type="module" src="js/creed-write.js"></script>
   </head>
   <body>
     <header class="topbar">
@@ -51,8 +58,8 @@
     <main>
       <section class="root-sec" id="root">
         <div class="wrap">
-          <p class="eyebrow" data-reveal data-t="t16">以母娘為根 · 以修德為行</p>
-          <h2><span class="line" data-reveal data-t="t17">信仰不止於仰望</span><span class="line" data-reveal data-t="t18">更在於行走之間</span></h2>
+          <p class="eyebrow" data-reveal data-t="t16">道場宗旨</p>
+          <h2 class="creed"><span class="line" data-reveal><span class="phrase" data-t="t47">以道為根，</span><span class="phrase" data-t="t48">以矩為律，</span><span class="phrase" data-t="t49">以丹為本；</span></span><span class="line" data-reveal><span class="phrase" data-t="t50">修心立德，</span><span class="phrase" data-t="t51">人靈並進。</span></span></h2>
           <p class="lead" data-reveal data-t="t19">信仰的深度，不在感應有多玄，而在受其教化之後，我們成為什麼樣的人。</p>
           <div class="actions left" data-reveal>
             <a class="btn btn-solid" href="about.html#origin"><span data-t="t20">認識道場主祀神尊</span><span class="arrow" aria-hidden="true">↗</span></a>

@@ -1,6 +1,6 @@
 // 首頁大標題用楷書一筆一筆寫出來。規格 docs/spec-home-title-write.md、測試 test/home-title.test.mjs。
-// 寫字的算法跟內頁標題共用 js/title-write.js；樣式（決定好之前先藏著、2.5 秒保底）在 home.css 的 <home-title> 那一段。
-import { loadStrokes, medianLength, planTitle, writeOneByOne, writingPlan } from "./title-write.js";
+// 寫字的算法在 js/brush-write.js；樣式（決定好之前先藏著、2.5 秒保底）在 home.css 的 <home-title> 那一段。
+import { hiddenFor, loadWriter, medianLength, planTitle, writeOneByOne, writingPlan } from "./brush-write.js";
 
 export const HOME_MS_PER_CHAR = 1400;
 export const HOME_START_MS = 800; // 跟 js/home.js 開場時間軸原本四個字淡入的時間一樣
@@ -24,12 +24,12 @@ function boxSize(h1, win) {
 
 async function writeHomeTitle(win, h1, boxes) {
   const chars = boxes.map((box) => box.textContent.trim());
-  const strokes = await loadStrokes(win, chars);
+  const opened = win.performance.now();
+  const { strokes, HanziWriter } = await loadWriter(win, chars);
   const reducedMotion = Boolean(win.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  const plan = planTitle({ text: chars.join(""), has: (ch) => strokes.has(ch), elapsed: win.performance.now(), reducedMotion });
+  const plan = planTitle({ text: chars.join(""), has: (ch) => strokes.has(ch), elapsed: hiddenFor(win, boxes[0]), reducedMotion });
   if (plan === "plain") return showPlain(win, h1);
 
-  const { default: HanziWriter } = await import("./vendor/hanzi-writer.esm.js");
   const size = boxSize(h1, win);
   const color = win.getComputedStyle(h1).color;
   const lengths = chars.map((ch) => strokes.get(ch).medians.map(medianLength));
@@ -56,7 +56,7 @@ async function writeHomeTitle(win, h1, boxes) {
     for (const w of writers) w.updateDimensions({ width: next, height: next, padding: 0 });
   });
   if (plan === "write") {
-    await new Promise((start) => win.setTimeout(start, Math.max(0, HOME_START_MS - win.performance.now())));
+    await new Promise((start) => win.setTimeout(start, Math.max(0, HOME_START_MS - (win.performance.now() - opened))));
     await writeOneByOne(win, writers, pace.charGap);
   }
   announceDone(win, h1);

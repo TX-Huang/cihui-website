@@ -134,6 +134,15 @@ section { padding: clamp(80px, 12vw, 140px) 24px; }
 .eyebrow { font-size: 13px; letter-spacing: 0.35em; color: var(--gold-ink); margin: 0 0 14px; }
 h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(28px, 4.4vw, 44px); color: var(--navy); letter-spacing: 0.12em; line-height: 1.5; margin: 0 0 20px; }
 h2 .line { display: block; }
+.creed { --guide: #ddd3c1; }
+.creed .phrase { display: inline-block; }
+/* 照筆順寫的字：docs/spec-creed-write.md、js/creed-write.js */
+.creed .brush { display: inline-block; width: 1.12em; line-height: 0; vertical-align: middle; }
+.creed .mark { color: var(--guide); transition: color 0.8s var(--ease); }
+.creed .mark.inked { color: inherit; }
+@media (max-width: 560px) {
+  .creed .phrase { display: block; }
+}
 .lead { font-size: 17px; max-width: 34em; color: var(--muted); }
 .root-sec { background: radial-gradient(50% 60% at 12% 10%, rgba(236, 208, 160, 0.55), transparent 70%), var(--cream); }
 
