@@ -118,6 +118,12 @@ body.brand-page {
   letter-spacing: 0.16em;
   line-height: 1.35;
 }
+.brand-page .hero.lost {
+  min-height: 78vh;
+}
+.lost .lamp-btn {
+  margin-top: 28px;
+}
 .brand-rule {
   display: flex;
   align-items: center;

@@ -24,5 +24,6 @@ export const NOT_REPLACEABLE = [
   { match: /^assets\/elements\/fenghuolun\.webp$/, why: ATLAS },
   { match: /^assets\/ink-bleed\.webp$/, why: "日／夜切換時墨水暈開的動畫格子（遮罩），不是給人看的圖；由 tools/make_ink_bleed.py 產生" },
   { match: /^assets\/story\/scene-[a-z]+-(line|color)\.webp$/, why: "服務頁插畫：線稿是從彩色那張轉出來的，只換一張會對不起來；要換請把新的彩色原圖用 tools/make_story_layers.py 重做兩層" },
+  { match: /^assets\/icon-(32|180)\.png$/, why: "分頁和手機桌面的小圖示：由 tools/make_favicon.py 從 LOGO 標誌產生；換了標誌要重跑一次" },
   { match: /\.mp4$/, why: "影片：檔案太大（幾十 MB），後台一次送不了；要換請找開發的人" }
 ];
