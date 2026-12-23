@@ -382,6 +382,85 @@ body.brand-page {
     grid-template-columns: 1fr;
   }
 }
+#deities {
+  scroll-margin-top: 88px;
+}
+.deities {
+  display: grid;
+  gap: 16px;
+}
+.deity {
+  padding: 24px;
+  background: var(--paper-beige);
+  border: 1px solid var(--gold-hair);
+  border-radius: 10px;
+}
+.deity-main {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.deity-main img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.deity .deity-role {
+  margin: 0;
+  color: var(--gold-ink);
+  font-size: 13px;
+  letter-spacing: 0.3em;
+}
+.deity h3 {
+  margin: 2px 0 4px;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+.deity-main h3 {
+  font-size: 26px;
+}
+.deity .deity-who {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.deity dl {
+  display: grid;
+  grid-template-columns: 4em 1fr;
+  gap: 10px 12px;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--gold-hair);
+}
+.deity-main dl {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.deity-main dd + dt {
+  margin-top: 10px;
+}
+.deity dt {
+  color: var(--gold-ink);
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.deity dd {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .deity-main,
+  .deity dl {
+    grid-template-columns: 1fr;
+  }
+  .deity dl {
+    gap: 2px;
+  }
+  .deity dd + dt {
+    margin-top: 10px;
+  }
+}
 .chronicle {
   list-style: none;
   margin: 24px 0 28px 8px;

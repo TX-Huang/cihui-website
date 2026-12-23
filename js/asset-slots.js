@@ -9,6 +9,8 @@ export const SLOTS = [
   slot("全站共用", "LINE 分享時的預覽圖", "assets/og-muniang.jpg", 1200, 630, false, "LINE 會記住舊的預覽圖好幾天"),
   slot("全站共用", "瑤池背景", "assets/bg-yaochi.webp", 1536, 1024, false),
 
+  slot("關於道場", "瑤池金母的圖", "assets/muniang.webp", 420, 630, false),
+
   slot("相簿", "畫卷的軸頭", "assets/scroll/end.webp", 180, 900, true),
   slot("相簿", "掛軸上端", "assets/scroll/hang-top.webp", 1100, 363, true),
   slot("相簿", "掛軸下端", "assets/scroll/hang-bottom.webp", 1100, 163, true),

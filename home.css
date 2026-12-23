@@ -11,6 +11,10 @@
   --serif: "Noto Serif TC", "Songti TC", serif;
   --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* 光霧：深色照片化成米白（docs/spec-home-melt.md） */
+  --to-cream:
+    rgba(96, 70, 44, 0) 0%, rgba(112, 82, 52, 0.1) 14%, rgba(136, 102, 66, 0.26) 28%, rgba(170, 133, 90, 0.46) 42%,
+    rgba(206, 174, 130, 0.66) 56%, rgba(232, 210, 175, 0.83) 70%, rgba(247, 236, 217, 0.95) 84%, rgba(253, 248, 238, 1) 97%;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -54,7 +58,12 @@ img { max-width: 100%; }
 }
 
 /* 首屏 */
-.hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center; padding: 96px 0 72px; }
+.hero { --melt: clamp(200px, 34vh, 340px); position: relative; overflow: hidden; color: #fff; text-align: center; padding: 0 0 var(--melt); }
+.hero-screen { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 96px 0 72px; }
+.hero::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--melt) + 40px); z-index: 1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--to-cream));
+}
 .hero-bg { position: absolute; inset: -4%; background: url("assets/brand-temple.jpg") center / cover; filter: brightness(0.42) saturate(0.8); will-change: transform; }
 .hero::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -144,7 +153,7 @@ h2 .line { display: block; }
   .creed .phrase { display: block; }
 }
 .lead { font-size: 17px; max-width: 34em; color: var(--muted); }
-.root-sec { background: radial-gradient(50% 60% at 12% 10%, rgba(236, 208, 160, 0.55), transparent 70%), var(--cream); }
+.root-sec { position: relative; margin-top: -1px; padding-top: 48px; scroll-margin-top: 48px; background: radial-gradient(50% 45% at 12% 50%, rgba(236, 208, 160, 0.5), transparent 100%), var(--cream); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; margin-top: 44px; }
 .card {
@@ -162,8 +171,13 @@ h2 .line { display: block; }
 .card p { margin: 0; font-size: 15px; color: var(--muted); }
 
 /* 六個入口：道場照片墊底，格子用實心半透明（不用毛玻璃，省手機效能） */
-.gate-sec { position: relative; color: #fff; overflow: hidden; isolation: isolate; }
-.gate-sec::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("assets/brand-temple.jpg") center / cover; filter: brightness(0.35); }
+#spirit { padding-bottom: 40px; }
+.gate-sec { --melt: clamp(140px, 24vh, 240px); position: relative; color: #fff; overflow: hidden; isolation: isolate; padding-top: calc(var(--melt) + 60px); padding-bottom: calc(var(--melt) + 40px); }
+.gate-sec::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to top, var(--to-cream)) top / 100% var(--melt) no-repeat, linear-gradient(to bottom, var(--to-cream)) bottom / 100% var(--melt) no-repeat;
+}
+.gate-sec::before { content: ""; position: absolute; inset: 2px 0; z-index: -1; background: url("assets/brand-temple.jpg") center / cover; filter: brightness(0.35); }
 .gate-sec h2 { color: var(--champagne); }
 .gate-sec .eyebrow { color: var(--champagne); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 36px; }
@@ -176,6 +190,7 @@ h2 .line { display: block; }
 .tile small { font-size: 12px; letter-spacing: 0.3em; color: var(--champagne); }
 .tile b { display: block; font-family: var(--serif); font-weight: 600; font-size: 20px; letter-spacing: 0.12em; margin-top: 6px; }
 
+#places { padding-top: 48px; scroll-margin-top: 48px; }
 .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; margin-top: 36px; }
 .place { padding: 26px 28px; border-radius: 12px; background: var(--cream-deep); border: 1px solid rgba(190, 150, 96, 0.3); }
 .place h3 { font-family: var(--serif); color: var(--navy); margin: 0 0 6px; letter-spacing: 0.1em; }

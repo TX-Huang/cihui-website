@@ -6,10 +6,13 @@
 // S2. 「慈惠道場誌」是一條直的年表，照年份排：2000 肇基、2003 為眾生祈福、2003 仁德新居、2008 北上桃園、2014 扎根桃園、2024 安座台中、2026 加入玄門。
 //     全部直接看得到（官網要點年份才換，手機上要點很多下；我們七段很短，直接排開）。
 // S3. 年表下面一塊「樞理 玄秋月」，寫聯繫窗口做什麼。
-// S4. 頁面只有：道場緣起 → 慈惠道場誌（2026-12-06 使用者：「供奉神明以下拿掉」）。
+// S4. 頁面順序：道場緣起 → 主祀神尊 → 慈惠道場誌（2026-12-23 使用者：神尊介紹「放回關於道場」）。
 // S5. 新的中文字都能在素材後台改（有 data-t）。
 // S6. 年表的樣式在 brand.css：年份用暖金色、左邊一條細金線。
 // S7. 宗旨五句在電腦上左邊是句子、右邊是白話；手機上白話排到句子下面。
+// S8. 主祀神尊：瑤池金母最大、有圖；九天玄女、中壇元帥、福德正神只有字（2026-12-23 使用者：「不需要圖」）。
+//     每位都有：主祀或陪祀、名字、一句是誰、典故、在道場的意義。聖誕日期道場還沒確認，不寫。
+// S9. 首頁「認識母娘」「認識道場主祀神尊」「主祀神尊」都連到這一段；從首頁點過來，標題不會被上面的選單蓋住。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -65,14 +68,14 @@ test("S3. 年表下面有樞理 玄秋月", () => {
   assert.ok(m[1].includes("聯繫窗口"));
 });
 
-test("S4. 頁面只有緣起、道場誌，供奉神明以下拿掉", () => {
+test("S4. 頁面順序：緣起、主祀神尊、道場誌", () => {
   const order = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
-  assert.deepEqual(order, ["道場緣起", "慈惠道場誌"]);
+  assert.deepEqual(order, ["道場緣起", "主祀神尊", "慈惠道場誌"]);
   assert.doesNotMatch(html, /deityCards|dojoPhotos|js\/page\.js/, "神明卡片、道場照片和排它們的程式都不載");
 });
 
 test("S5. 新的字都有 data-t（素材後台能改）", () => {
-  for (const id of ["origin", "chronicle"]) {
+  for (const id of ["origin", "deities", "chronicle"]) {
     assert.ok(section(id).length > 0, `${id} 存在`);
     for (const m of section(id).matchAll(/<(h2|h3|p|dt|dd)(\s[^>]*|)>/g)) { // 年份只有數字，tag_texts 只標中文字
       assert.match(m[2], /data-t="t\d+"/, `${id}: <${m[1]}${m[2]}>`);
@@ -90,4 +93,30 @@ test("S7. 宗旨五句：電腦左右排，手機上下排", () => {
   const css = read("brand.css");
   assert.match(css, /\.tenets > div\s*\{[^}]*grid-template-columns:\s*6em 1fr/);
   assert.match(css, /@media \(max-width: 520px\) \{\s*\.tenets > div\s*\{\s*grid-template-columns:\s*1fr/);
+});
+
+test("S8. 主祀神尊四位：母娘有圖，其他三位只有字", () => {
+  const s = section("deities");
+  const deities = [...s.matchAll(/<article class="deity[^"]*">[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  const field = (a, re) => a.match(re)?.[1] ?? "";
+  assert.deepEqual(
+    deities.map((a) => [field(a, /<p class="deity-role"[^>]*>([^<]+)</), field(a, /<h3[^>]*>([^<]+)</), (a.match(/<img /g) ?? []).length]),
+    [["主祀", "瑤池金母", 1], ["陪祀", "九天玄女", 0], ["陪祀", "中壇元帥", 0], ["陪祀", "福德正神", 0]]
+  );
+  for (const a of deities) {
+    assert.ok(field(a, /<p class="deity-who"[^>]*>([^<]+)</).length > 5);
+    assert.match(a, /<dt[^>]*>典故<\/dt>\s*<dd[^>]*>[^<]{20,}<\/dd>/);
+    assert.match(a, /<dt[^>]*>在道場<\/dt>\s*<dd[^>]*>[^<]{15,}<\/dd>/);
+  }
+  assert.match(deities[0], /<img src="assets\/muniang\.webp" alt="瑤池金母神像" width="420" height="630" loading="lazy" \/>/);
+  assert.doesNotMatch(plain(s), /聖誕|農曆|\d月/, "日期還沒確認");
+});
+
+test("S9. 首頁三個入口都到主祀神尊", () => {
+  const home = read("index.html");
+  for (const label of ["認識母娘", "認識道場主祀神尊", "主祀神尊"]) {
+    const link = [...home.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].find((m) => plain(m[2]).replace(/[↗\d]/g, "") === label);
+    assert.equal(link?.[1], "about.html#deities", label);
+  }
+  assert.match(read("brand.css"), /#deities\s*\{[^}]*scroll-margin-top:/);
 });

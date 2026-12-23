@@ -18,6 +18,8 @@
 //      Google Fonts 只下載這四個字（text=），缺字或載不到時退回原本的宋體；不讓瀏覽器自己加粗。
 // H11. 2026-12-22 使用者：「以道為根，以矩為律，以丹為本；修心立德，人靈並進。」代替主頁的一些字：
 //      放在首屏下面第一段的大字，換掉「信仰不止於仰望，更在於行走之間」；手機上一句一行，一句不會從中間斷開。
+// H12. 2026-12-23 使用者：「邊界感這麼重是好的嗎？」選「A 光霧」：深色照片和米白之間慢慢化開，三個交界都一樣。
+//      規格 docs/spec-home-melt.md（M1–M6）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -47,7 +49,7 @@ test("H2. 首屏：照片、LOGO、一字一字的大標題、聖號、兩顆按
   assert.match(hero, /瑤池金闕存道氣/);
   assert.match(hero, /金母懿德憫群生/);
   assert.match(hero, /<a class="btn btn-glass glass" href="#root">/);
-  assert.match(hero, /<a class="btn btn-solid" href="about\.html#origin">/); // 2026-12-06 關於道場拿掉神明卡片，改連道場緣起
+  assert.match(hero, /<a class="btn btn-solid" href="about\.html#deities">/);
 });
 
 test("H3. 下面幾段：宗旨、三張卡片、六個入口連到真的頁、兩處母娘殿", () => {
@@ -55,7 +57,7 @@ test("H3. 下面幾段：宗旨、三張卡片、六個入口連到真的頁、�
   assert.match(page, /<section class="root-sec" id="root">/);
   assert.equal((page.match(/<article class="card"/g) || []).length, 3);
   const tiles = [...page.matchAll(/<a class="tile" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tiles, ["about.html", "about.html#origin", "events.html", "services.html", "gallery.html", "#places"]);
+  assert.deepEqual(tiles, ["about.html", "about.html#deities", "events.html", "services.html", "gallery.html", "#places"]);
   for (const t of tiles) if (!t.startsWith("#")) assert.ok(exists(t.split("#")[0]), `${t} 存在`);
   const places = page.match(/<section id="places">[\s\S]*?<\/section>/)?.[0] ?? "";
   for (const addr of ["桃園市桃園區民生路878號", "台中市沙鹿區保成路120巷36-6號"]) {
@@ -149,4 +151,37 @@ test("H11. 首屏下面第一段的大字是道場宗旨，一句不斷開，手
   assert.doesNotMatch(sec, /信仰不止於仰望|更在於行走之間|以母娘為根/);
   assert.match(css(), /\.creed \.phrase\s*\{[^}]*display:\s*inline-block/);
   assert.match(css(), /@media \(max-width: 560px\)\s*\{\s*\.creed \.phrase\s*\{\s*display:\s*block/);
+});
+const rule = (selector) => {
+  const sheet = css().replace(/\r\n/g, "\n");
+  const start = sheet.indexOf(`\n${selector} {`);
+  return start < 0 ? "" : sheet.slice(start, sheet.indexOf("}", start));
+};
+
+test("H12. M1 第一屏一樣高，光霧接在第一屏下面", () => {
+  const hero = html().match(/<header class="hero"[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.match(hero, /<div class="hero-screen" id="heroScreen">\s*<div class="hero-inner">[\s\S]*<div class="scroll-hint"[^>]*>向下探索<\/div>\s*<\/div>\s*<\/header>/);
+  assert.match(rule(".hero-screen"), /min-height: 100svh/);
+  assert.match(rule(".hero"), /padding: 0 0 var\(--melt\)/);
+});
+
+test("H12. M2、M3 三個交界用同一組漸層：由透明到米白，濃度只增不減，中間是暖色不是灰", () => {
+  const list = css().match(/--to-cream:([^;]+);/)?.[1] ?? "";
+  const stops = [...list.matchAll(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\) (\d+)%/g)].map((m) => m.slice(1).map(Number));
+  assert.ok(stops.length >= 6, "分很多段才不會有線");
+  assert.equal(stops[0][3], 0);
+  assert.deepEqual(stops.at(-1).slice(0, 4), [253, 248, 238, 1], "最後就是頁面的米白 #fdf8ee");
+  for (let i = 1; i < stops.length; i++) assert.ok(stops[i][3] > stops[i - 1][3] && stops[i][4] > stops[i - 1][4]);
+  for (const [r, g, b] of stops) assert.ok(r > g && g > b, `${r},${g},${b} 偏暖`);
+  assert.match(rule(".hero::before"), /linear-gradient\(to bottom, var\(--to-cream\)\)/);
+  assert.match(rule(".gate-sec::after"), /linear-gradient\(to top, var\(--to-cream\)\) top[^,]*,\s*linear-gradient\(to bottom, var\(--to-cream\)\) bottom/);
+});
+
+test("H12. M4 選單在第一屏捲完時就換成深字，不等光霧捲完", () => {
+  assert.match(js(), /getElementById\("heroScreen"\)/);
+  assert.match(js(), /\.observe\(heroScreen\)/);
+});
+
+test("H12. M5 點「入道場」「聯繫我們」跳過去，標題不會被選單蓋住", () => {
+  for (const sel of [".root-sec", "#places"]) assert.match(rule(sel), /scroll-margin-top: \d+px/, sel);
 });

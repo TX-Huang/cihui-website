@@ -1,7 +1,7 @@
 // 內頁動畫 A「金線和浮現」：捲到才浮現、道場誌時間線跟著捲動畫。規格 docs/spec-motion-a.md、test/motion.test.mjs。
 // 樣式在 brand.css 的 <motion-a> 那一段；這支只負責加 class、算線畫到哪。
 
-export const REVEAL_TARGETS = [".content > section", ".origin-points > div", ".chronicle li", ".steward"];
+export const REVEAL_TARGETS = [".content > section", ".origin-points > div", ".deity", ".chronicle li", ".steward"];
 const STAGGER_MS = 120;
 const STAGGER_MAX = 3;
 const LINE_AT = 0.7; // 畫面 70% 那條線：東西捲過這裡就算「捲到了」

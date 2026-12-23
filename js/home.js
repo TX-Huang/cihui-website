@@ -2,9 +2,9 @@
 // 一般 <script defer>，不是 module：vendor/ 的 GSAP、Motion 是掛在 window 上的版本（window.gsap、window.Motion）。
 (() => {
   const nav = document.getElementById("nav");
-  const hero = document.querySelector(".hero");
-  if (nav && hero && "IntersectionObserver" in window) {
-    new IntersectionObserver(([e]) => nav.classList.toggle("on-light", !e.isIntersecting), { rootMargin: "-60px 0px 0px 0px" }).observe(hero);
+  const heroScreen = document.getElementById("heroScreen");
+  if (nav && heroScreen && "IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => nav.classList.toggle("on-light", !e.isIntersecting), { rootMargin: "-60px 0px 0px 0px" }).observe(heroScreen);
   }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
