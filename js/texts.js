@@ -36,7 +36,7 @@ export const TEXT = {
   "event9.note": "中華玄門主辦，日期依玄門公告。",
   "event10.name": "道場堂慶",
   "event10.note": "在台中肇基母娘殿。紀念道場開基，以邀請函通知。",
-  "jiegai.base.desc": "依你今年的流年，祈福解厄、撥轉氣場",
+  "jiegai.base.desc": "依今年的流年，祈福解厄、撥轉氣場",
   "jiegai.qihuanfu.who": "今年逢九、正沖、偏沖，或有特殊情形",
   "jiegai.buyun.who": "希望這一年平平順順",
   "jiegai.bujiayun.who": "為全家祈求，由一家之主代表",

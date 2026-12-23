@@ -741,6 +741,9 @@ body.brand-page {
 
 /* 祭改（jigai.html、jigai-admin.html） */
 .jg-note {
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   display: block;
   margin-top: 0.15rem;
   opacity: 0.75;

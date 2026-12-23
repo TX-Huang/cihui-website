@@ -104,3 +104,12 @@ test("信眾頁的字可以在素材後台改：三個清單都有 jigai.html", 
   assert.match(read("js/text-slots.js"), /\{ file: "jigai\.html", name: "祭改核對" \}/);
   assert.match(read("tools/asset-sheet.gs"), /const TEXT_FILES = \[[^\]]*"jigai\.html"/);
 });
+
+test("項目說明：服務頁稱呼「你」、登記頁稱呼「您」，共用的說明兩個都不寫；只在標點後面換行", async () => {
+  const { JG_ITEMS, itemNote } = await import("../js/jigai.js");
+  for (const i of JG_ITEMS) assert.doesNotMatch(itemNote(i.id), /[你您]/, i.name);
+  const css = readFileSync(new URL("../brand.css", import.meta.url), "utf8");
+  const rule = css.match(/\.jg-note \{([^}]*)\}/)[1];
+  assert.match(rule, /word-break: keep-all;/);
+  assert.match(rule, /overflow-wrap: anywhere;/);
+});
