@@ -167,6 +167,12 @@ html.story-snap {
 .scene[data-scene="xinchun"] .words {
   width: min(48rem, 100%);
 }
+.story .line,
+.story .quiz-who {
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .story .quiz label,
 .story .quiz-base {
   margin-bottom: 6px;

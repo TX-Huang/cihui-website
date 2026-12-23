@@ -49,7 +49,7 @@ const html = read("services.html");
 const css = read("story.css");
 const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
-// 使用者同意的故事稿（2026-11-19）
+// 使用者同意的故事稿（2026-11-19；新春那一幕 2026-12-23 改成祭改）
 const SCRIPT = [
   { id: "burden", title: "重擔", lines: ["這一年，你是不是也累了？", "工作、家人、錢……每一件都要你扛。", "想求個平安，又擔心花費一年比一年多。"], hook: "母娘都知道。" },
   { id: "promise", title: "母娘的承諾", lines: ["母娘說：來到這裡，不該再多一份重擔。", "所以一整年，道場只請你準備兩件事。", "其他的日子，沒有額外的費用。"], hook: "第一件事，從一年的第一個晚上開始。" },
@@ -57,9 +57,14 @@ const SCRIPT = [
     id: "yuandan",
     title: "元旦・一盞燈",
     lines: ["十二月三十一日，午夜。", "舊的一年，運氣慢慢往下走；新的一年，正要往上爬。", "就在兩條線交會的那一刻，母娘交代：點燈。", "這盞燈照你的流年點，只屬於你。"],
-    hook: "燈亮了。可是今年，你還想求什麼？"
+    hook: "燈亮了，路看得見了。可是路上的石頭呢？"
   },
-  { id: "xinchun", title: "新春・許願", lines: ["過年了，每個人心裡都有一個願望。"], hook: "一盞燈、一次祭改。兩道光合在一起，會怎樣？" },
+  {
+    id: "xinchun",
+    title: "新春・祭改",
+    lines: ["每個人的流年不一樣，有順的地方，也有卡住的地方。", "點燈，是把路照亮。祭改，是把石頭移開。", "路上還有坑洞，就再補平。"],
+    hook: "一盞燈、一次祭改。兩道光合在一起，會怎樣？"
+  },
   { id: "merge", title: "合在一起", lines: ["兩道光合起來，就是你一整年的護持。", "從此，樞理和道場可以一直看顧著你。", "少了一道，光就不完整。"], hook: "日子一天天過去。到了八月……" },
   {
     id: "bayue",
@@ -115,6 +120,10 @@ test("a title card first, then the eight scenes in the agreed order, every line 
   });
 });
 
+test("lines break after punctuation, so words like 祭改 stay whole and no character is left alone", () => {
+  assert.match(css, /\.story \.line,\n\.story \.quiz-who \{\n  text-wrap: balance;\n  word-break: keep-all;\n  overflow-wrap: anywhere;/);
+});
+
 test("facts and prices come from js/blueprint.js; what the temple has not given yet is in 待填 boxes", () => {
   const yuandan = sceneOf("yuandan");
   for (const l of LAMPS) assert.match(strip(yuandan), new RegExp(`${l.name}\\s*\\${money(l.price)}`), `lamp ${l.name}`);
@@ -127,6 +136,9 @@ test("facts and prices come from js/blueprint.js; what the temple has not given 
     assert.ok(strip(quiz).includes(a.who) && strip(quiz).includes(a.name) && strip(quiz).includes(money(a.price)), a.name);
   }
   assert.match(quiz, /id="quizTotal"/);
+  assert.ok(strip(quiz).includes(`每個人都做：${JIEGAI_BASE.desc}`));
+  assert.match(strip(quiz), /哪裡還要再補？（可以加選）/, "補是加選的，不在 $700 裡");
+  assert.doesNotMatch(html, /許願|願望|心願/, "祭改是化解，不是許願（2026-12-23）");
 
   assert.ok(strip(sceneOf("yearend")).includes(`核心只要 ${money(coreFrom())} 起`), "$1,900 = small lamp + 祭改");
   assert.equal(coreFrom(), 1900);
