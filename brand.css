@@ -382,6 +382,24 @@ body.brand-page {
     grid-template-columns: 1fr;
   }
 }
+.rites {
+  display: grid;
+  gap: 16px;
+}
+.rite {
+  padding: 24px;
+  background: var(--paper-beige);
+  border: 1px solid var(--gold-hair);
+  border-radius: 10px;
+}
+.rite h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+}
+.rite .small {
+  margin: 14px 0 0;
+}
 #deities {
   scroll-margin-top: 88px;
 }

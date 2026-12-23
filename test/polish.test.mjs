@@ -43,8 +43,8 @@ test("spacing sits on a 4 px grid (2 px nudges allowed)", () => {
   }
 });
 
-test("fewer pills: the 待確認 and 待填 marks are quiet text, not capsules", () => {
-  for (const sel of [".pending", ".todo-tag"]) {
+test("fewer pills: the 誰可以參加, 接下來 and 待填 marks are quiet text, not capsules", () => {
+  for (const sel of [".event-who", ".event-soon", ".todo-tag"]) {
     const r = rules.find((x) => x.sel === sel);
     assert.ok(r, sel);
     assert.doesNotMatch(r.body, /999px/, `${sel} is not a pill`);
@@ -79,7 +79,7 @@ test("events: a lunar year runs left to right with twelve months, and every fest
     for (const s of tl.seals) {
       assert.ok(s.x - tl.size / 2 >= 0 && s.x + tl.size / 2 <= width, `${width}: ${s.name} inside`);
       assert.equal([...s.char].length, 1, "one character on the seal");
-      assert.equal(s.pending, true, "all still waiting for the temple, so all dashed");
+      assert.ok(s.row <= 1, `${width}: ${s.name} 最多疊兩排，再高會跑出框`);
     }
     // 同一排的印不能疊在一起（二月初二、二月十五靠很近，要上下錯開）
     for (const a of tl.seals)
@@ -88,8 +88,8 @@ test("events: a lunar year runs left to right with twelve months, and every fest
         assert.ok(Math.abs(a.x - b.x) >= tl.size, `${width}: ${a.name} and ${b.name} overlap`);
       }
   }
-  const t = yearTimeline([{ name: "甲", seal: "甲", month: 7, day: 18, confirmed: true }], 600);
-  assert.equal(t.seals[0].pending, false, "confirmed: a solid seal");
+  const t = yearTimeline([{ name: "甲", seal: "甲", month: 7, day: 18, who: "open" }, { name: "乙", seal: "乙", month: 9, day: 9, who: "inner" }], 600);
+  assert.deepEqual(t.seals.map((s) => s.quiet), [false, true], "信眾可以參加的是實心印，其他是虛線印");
   assert.ok(Math.abs(t.seals[0].x - ((6 + 17 / 30) / 12) * 600) < 1e-9, "placed by month and day");
 });
 

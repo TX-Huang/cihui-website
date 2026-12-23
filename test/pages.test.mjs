@@ -1,14 +1,14 @@
 // 內頁（關於道場、法會活動、服務、相簿）的規格：
 // 1. 每一頁上方都有同一條選單：慈惠道場（回首頁）、關於道場、法會活動、服務、相簿；現在在哪一頁要標出來
-// 2. 法會日期寫在 js/events.js，一行一場（以後改這個檔就好）；頁面照農曆月日排好，
-//    日期寫成「農曆七月十八」；還沒跟道場確認的標「待確認」
+// 2. 法會日期寫在 js/events.js，一行一場（以後改這個檔就好）；日期寫成「農曆七月十八」。
+//    整頁的規格在 docs/spec-events.md（test/events.test.mjs）
 // 3. 道場還沒給的內容一律放進「待填」框，不會看起來像真的資料
 // 4. 動畫：只有頁首的字進場時浮上來一次（細節在 polish.test.mjs）
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { untag } from "./untag.mjs";
-import { lunarDate, eventRows, EVENTS } from "../js/events.js";
+import { lunarDate } from "../js/events.js";
 
 const PAGES = { "about.html": "關於道場", "events.html": "法會活動", "services.html": "服務", "gallery.html": "相簿" };
 const read = (f) => untag(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
@@ -42,30 +42,6 @@ test("lunar dates are written the traditional way", () => {
   assert.equal(lunarDate(5, 23), "農曆五月廿三");
   assert.equal(lunarDate(12, 30), "農曆十二月三十");
   assert.equal(lunarDate(11, 11), "農曆十一月十一");
-});
-
-test("events come from one list, sorted through the lunar year; unconfirmed ones say so", () => {
-  const rows = eventRows([
-    { name: "乙", month: 9, day: 9, confirmed: true },
-    { name: "甲", month: 2, day: 15, confirmed: false },
-    { name: "丙", month: 2, day: 2, confirmed: true, note: "頭牙" }
-  ]);
-  assert.deepEqual(
-    rows.map((r) => [r.date, r.name, r.pending]),
-    [
-      ["農曆二月初二", "丙", false],
-      ["農曆二月十五", "甲", true],
-      ["農曆九月初九", "乙", false]
-    ]
-  );
-  assert.equal(rows[0].note, "頭牙");
-  assert.equal(rows[1].note, "");
-});
-
-test("the four deities' birthdays are on the list, all still waiting for the temple to confirm", () => {
-  const names = EVENTS.map((e) => e.name).join("、");
-  for (const d of ["瑤池金母", "九天玄女", "中壇元帥", "福德正神"]) assert.ok(names.includes(d), d);
-  assert.ok(EVENTS.every((e) => e.confirmed === false), "nothing is marked confirmed until the temple says so");
 });
 
 test("anything the temple has not given yet sits in a clearly marked 待填 box", () => {

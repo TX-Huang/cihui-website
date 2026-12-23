@@ -117,7 +117,7 @@ test("N8: night text is readable: every text colour on every night background is
   const night = read("theme.css").match(/html\[data-theme="night"\] body\.brand-page\s*\{([^}]*)\}/)[1];
   const colours = Object.fromEntries([...night.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
   const v = (name) => colours[name];
-  for (const text of ["ink", "ink-soft", "gold-ink", "navy"]) {
+  for (const text of ["ink", "ink-soft", "gold-ink", "navy", "seal-ink"]) {
     for (const bg of ["ivory", "paper-beige", "cream"]) {
       const ratio = contrast(v(text), v(bg));
       assert.ok(ratio >= 4.5, `--${text} on --${bg}: ${ratio.toFixed(2)}`);

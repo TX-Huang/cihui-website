@@ -9,7 +9,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DEITIES } from "../js/deities.js";
-import { EVENTS } from "../js/events.js";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 // 2026-11-15 服務頁（年度藍圖）新增的字：一樣在瀏覽器逐字檢查過（同一個方法也抓得到缺的「眾、腳」）
@@ -21,7 +20,6 @@ test("every text shown in the brush font only uses characters checked to exist i
   // 其他內頁標題 2026-12-05 起是明體（brand.css）；服務頁（故事版）只有大標題 h1 用毛筆字（story.css），幕標題是明體
   for (const m of read("services.html").matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)) text += m[1];
   for (const d of Object.values(DEITIES)) text += d.title + d.name;
-  for (const e of EVENTS) text += e.name;
   for (const ch of text.replace(/\s/g, "")) {
     assert.ok(!MISSING.includes(ch), `「${ch}」 is missing from Yuji Boku`);
     assert.ok(VERIFIED.includes(ch), `「${ch}」 has not been checked in Yuji Boku yet`);
@@ -65,7 +63,7 @@ test("body text uses LXGW WenKai TC; small interface text stays in the clear san
   assert.match(pages, /\nbody\s*\{[^}]*font-family:\s*var\(--read\)/, "body text");
   const rule = pages.match(/([^{}]*)\{([^{}]*font-family:\s*var\(--sans\)[^{}]*)\}/);
   assert.ok(rule, "a small-text rule exists");
-  for (const sel of [".pill", ".eyebrow", ".pending", "footer", ".viewer-bar button", ".showcase-hint", ".year-legend", ".todo-tag"]) {
+  for (const sel of [".pill", ".eyebrow", ".event-who", ".event-soon", ".event-solar", "footer", ".viewer-bar button", ".showcase-hint", ".year-legend", ".todo-tag"]) {
     assert.ok(rule[1].split(",").map((s) => s.trim()).includes(sel), `${sel} stays in the sans`);
   }
   assert.match(read("services.html"), /fonts\.googleapis\.com\/css2\?[^"]*family=LXGW\+WenKai\+TC/, "the services story page loads it");

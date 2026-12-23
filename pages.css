@@ -12,6 +12,7 @@
   --gold: #a8844a; /* 只拿來畫線、框 */
   --gold-text: #7a5c2c; /* 金色的字（對比 5.0） */
   --seal: #9a3324; /* 朱紅印泥：只用在日期的小印 */
+  --seal-ink: var(--seal); /* 朱紅的字和細線；夜裡換亮一點（theme.css） */
   --silk: #c8d2c6; /* 畫卷上下的裱綾（青瓷色，跟大門屋瓦同色） */
   --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --brush: "Yuji Boku", var(--serif); /* 毛筆字：重要的字用（缺字時退回宋體） */
@@ -155,7 +156,9 @@ a {
 /* 很小的介面文字（選單、小標籤、按鈕、頁尾、提示）維持思源黑體：小字黑體最清楚 */
 .pill,
 .eyebrow,
-.pending,
+.event-who,
+.event-soon,
+.event-solar,
 footer,
 .viewer-bar button,
 .showcase-hint,
@@ -257,7 +260,7 @@ p {
   padding: 12px 16px;
   border: 1px dashed var(--seal);
   border-radius: 12px;
-  color: var(--seal);
+  color: var(--seal-ink);
   font-size: 15px;
 }
 /* 樞理改名目：每種燈 6 格，兩格一排 */
@@ -315,7 +318,7 @@ p {
 .lamp-msg {
   min-height: 1.9em;
   margin: 8px 0;
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 .lamp-btn {
   display: inline-block;
@@ -649,13 +652,13 @@ p {
 }
 .lamp-input.hh-missing {
   border-color: var(--seal);
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 .hh-other-addr {
   flex-basis: 100%;
 }
 .hh-warn {
-  color: var(--seal);
+  color: var(--seal-ink);
   font-size: 14px;
 }
 .lamp-btn.hh-split,
@@ -705,7 +708,7 @@ p {
 }
 .hh-status-reported {
   background: rgba(154, 51, 36, 0.14);
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 .hh-status-paid {
   background: rgba(80, 120, 80, 0.18);
@@ -713,7 +716,7 @@ p {
 }
 .hh-status-refund {
   background: rgba(154, 51, 36, 0.24);
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 .hh-status-voided {
   background: rgba(47, 42, 37, 0.04);
@@ -767,10 +770,11 @@ p {
   background: var(--seal);
   transform: translateX(-50%) rotate(-3deg); /* 蓋章不會蓋得完全正 */
 }
-.seal.pending {
+.seal.quiet {
   border-style: dashed;
+  border-color: var(--seal-ink);
   background: transparent;
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 .seal-stem {
   position: absolute;
@@ -779,7 +783,7 @@ p {
   opacity: 0.45;
 }
 .year-legend {
-  margin: 0;
+  margin: 0 0 16px;
   font-size: 13px;
   color: var(--text-soft);
 }
@@ -792,34 +796,62 @@ p {
   border-top: 1px solid var(--line);
 }
 .event {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
+  display: grid;
+  grid-template-columns: 15em 1fr;
+  gap: 4px 20px;
   padding: 16px 4px;
   border-bottom: 1px solid var(--line);
 }
+.event-when {
+  display: flex;
+  flex-direction: column;
+}
 .event-date {
-  min-width: 7.5em;
   font-family: var(--serif);
   font-weight: 600;
   color: var(--gold-text);
   letter-spacing: 0.06em;
 }
+.event-solar {
+  font-size: 13px;
+  color: var(--text-soft);
+}
 .event-name {
-  font-size: 18px;
+  margin-right: 12px;
+  font-size: 19px;
 }
 .event-note {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+.event-who {
+  display: inline-block;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+.event-who.can-join {
+  color: var(--seal-ink);
+}
+.event-next {
+  border-left: 3px solid var(--seal-ink);
+  padding-left: 16px;
+}
+.event-soon {
+  display: inline-block;
+  margin-left: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--seal-ink);
+}
+.event-tip {
+  margin: 20px 0 0;
   font-size: 14px;
   color: var(--text-soft);
 }
 .pending-text {
   font-size: 13px;
-  color: var(--seal);
-}
-.pending {
-  font-size: 13px;
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 
 /* ── 相簿：照片圓環慢轉（docs/spec-gallery-showcase.md） ──
@@ -1889,11 +1921,8 @@ footer a {
   .pill .brand {
     letter-spacing: 0.04em;
   }
-  .event-date {
-    min-width: 0;
-  }
-  .event-name {
-    width: 100%;
+  .event {
+    grid-template-columns: 1fr;
   }
 }
 /* 很窄的手機（320 寬）：選單再擠一點 */

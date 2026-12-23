@@ -1,7 +1,7 @@
 // 法會活動頁：「農曆一年」橫軸和清單。
 // 計算在 js/page-parts.js、js/events.js；這裡只負責把它們放進網頁。
 // 任何一段出錯都只會少那一段（內容本來就是直接顯示的，不會整頁空白）。
-import { EVENTS, eventRows } from "./events.js";
+import { EVENTS, eventRows, taipeiToday } from "./events.js";
 import { yearTimeline } from "./page-parts.js";
 
 const el = (tag, cls, text) => {
@@ -11,19 +11,21 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-// 法會清單：日期、待確認、名稱、備註
 function renderEvents(list) {
-  for (const r of eventRows(EVENTS)) {
-    const li = el("li", "event");
-    li.append(el("span", "event-date", r.date));
-    if (r.pending) li.append(el("span", "pending", "待確認"));
-    li.append(el("span", "event-name", r.name));
-    if (r.note) li.append(el("span", "event-note", r.note));
+  for (const r of eventRows(EVENTS, taipeiToday())) {
+    const li = el("li", r.next ? "event event-next" : "event");
+    const when = el("div", "event-when");
+    when.append(el("span", "event-date", r.when));
+    if (r.solar) when.append(el("span", "event-solar", r.solar));
+    const what = el("div", "event-what");
+    what.append(el("span", "event-name", r.name), el("span", r.canJoin ? "event-who can-join" : "event-who", r.who));
+    if (r.next) what.append(el("span", "event-soon", "接下來"));
+    if (r.note) what.append(el("p", "event-note", r.note));
+    li.append(when, what);
     list.append(li);
   }
 }
 
-// 農曆一年：一條線、十二個月，每個聖誕蓋一個小印（確認過是實心，待確認是虛線）
 function renderYear(fig) {
   const draw = () => {
     const width = fig.clientWidth;
@@ -42,7 +44,7 @@ function renderYear(fig) {
       stem.style.left = `${s.x}px`;
       stem.style.top = `${bottom}px`;
       stem.style.height = `${lineY - bottom}px`;
-      const seal = el("span", s.pending ? "seal pending" : "seal", s.char);
+      const seal = el("span", s.quiet ? "seal quiet" : "seal", s.char);
       seal.title = s.name;
       seal.style.left = `${s.x}px`;
       seal.style.top = `${bottom - tl.size}px`;

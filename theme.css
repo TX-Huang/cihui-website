@@ -17,6 +17,7 @@ html[data-theme="night"] body.brand-page {
   --paper-beige: #1b2131;
   --gold-ink: #d9b67f;
   --gold-hair: rgba(230, 203, 156, 0.28);
+  --seal-ink: #e8917f;
   --ink: #e6dfd1;
   --ink-soft: #a9a293;
   --text: var(--ink);
@@ -53,6 +54,9 @@ html[data-theme="night"] .brand-page .hero::after {
   background:
     radial-gradient(ellipse 60% 70% at 18% 22%, var(--glow), transparent 70%),
     linear-gradient(to bottom, rgba(14, 18, 25, 0.55), rgba(14, 18, 25, 0.5) 50%, rgba(14, 18, 25, 0.92));
+}
+html[data-theme="night"] .brand-page .todo {
+  background: rgba(255, 255, 255, 0.04);
 }
 html[data-theme="night"] .brand-page .lamp-btn {
   color: #131822;
